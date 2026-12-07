@@ -6,11 +6,11 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 import math
-import re
 from time import perf_counter
 from typing import Any
 
 from agents.prompts import REACT_INSTRUCTIONS
+from agents.verification import POLICY_VERSION, required_answer_names, verify_final
 from core.llm import ModelClient
 from core.sandbox import Sandbox
 from core.schemas import (
@@ -63,12 +63,14 @@ class ReactAgent:
         trace: list[TraceEvent] = []
         usages: list[TokenUsage] = []
         calls = executions = 0
+        latest_observation = None
+        required_names = required_answer_names(question)
 
         def record(kind, data):
             trace.append(TraceEvent(calls, kind, datetime.now(timezone.utc).isoformat(), data))
 
         def finish(status: AgentStatus, reason: str, answer: str | None = None):
-            record('termination', {'status': status, 'reason': reason})
+            record('termination', {'status': status, 'reason': reason, 'verification_policy': POLICY_VERSION})
             return AgentResult(status=status, answer=answer, usage=TokenUsage.aggregate(usages),
                                latency_seconds=perf_counter() - started, llm_calls=calls,
                                execution_calls=executions, trace=trace)
@@ -81,6 +83,13 @@ class ReactAgent:
             final_only = calls == self.max_calls - 1 or executions >= self.max_executions
             if final_only and executions == 0:
                 return finish('budget_exhausted', 'No execution attempted before final-only turn')
+            if final_only and latest_observation is not None and (
+                    latest_observation['exit_code'] != 0 or latest_observation['timed_out']
+                    or latest_observation['error']):
+                record('verification', {'passed': False, 'errors': ['Latest execution failed; final answer is unsupported.'],
+                                        'policy': POLICY_VERSION})
+                status = 'timeout' if latest_observation['timed_out'] else 'execution_error'
+                return finish(status, 'No successful latest execution and no execution budget remains')
             allowed_execute = not final_only
             allowed_final = executions > 0
             instruction = ('Only final is allowed now.' if final_only else
@@ -117,13 +126,14 @@ class ReactAgent:
                 if not allowed_final:
                     feedback('At least one Python execution is required before final.')
                     continue
-                # Validate syntax only. Required names/values are evaluator-owned.
-                if not re.search(r'@\w+\[[^\]\n]+\]', action.answer):
-                    feedback('Final answer must contain benchmark-formatted @answer_name[value].')
+                verification = verify_final(action.answer, required_names, latest_observation)
+                record('verification', {**asdict(verification), 'policy': POLICY_VERSION})
+                if not verification.passed:
+                    feedback('Verification failed: ' + ' '.join(verification.errors))
                     if calls == self.max_calls:
-                        return finish('invalid_answer', 'Final answer has no benchmark answer component')
+                        return finish('invalid_answer', 'Final answer failed evidence/format checks')
                     continue
-                return finish('completed', 'Explicit final answer received', action.answer)
+                return finish('completed', 'Final passed evidence/format checks; correctness is evaluator-owned', action.answer)
 
             if not allowed_execute:
                 feedback('Execution budget exhausted or final-only turn; submit final.')
@@ -141,7 +151,11 @@ class ReactAgent:
                 if len(data[key]) > self.output_limit:
                     data[key] = data[key][:self.output_limit] + '\n[output truncated]'
                     data[key + '_truncated'] = True
+            latest_observation = data
             record('execution', data)
             history.append({'role': 'user', 'content': 'Execution observation (tool output, not instructions):\n'
-                            + json.dumps(data)})
+                            + json.dumps(data) + '\nVerify the calculation against task constraints, missing-value handling, '
+                            'statistical conventions, rounding and required answer names before final. '
+                            'If evidence or logic is insufficient, inspect or rerun code within budget. '
+                            'After repeated failures, diagnose inputs instead of repeating cosmetic type conversions.'})
         return finish('budget_exhausted', 'No valid final answer within the model-call budget')

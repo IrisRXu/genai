@@ -117,7 +117,7 @@ class ExecutionResult:
 class TraceEvent:
     """Ordered public actions/observations, not private model reasoning."""
     step: int
-    kind: Literal['model', 'execution', 'validation', 'memory', 'termination']
+    kind: Literal['model', 'execution', 'validation', 'verification', 'memory', 'termination']
     timestamp: str  # UTC ISO-8601
     data: dict[str, Any] = field(default_factory=dict)
 

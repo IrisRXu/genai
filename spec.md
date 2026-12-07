@@ -81,3 +81,27 @@ and traces, enforces configured budgets, supports execution-feedback recovery,
 and validates final-answer syntax without consulting labels. A2 has not yet been
 validated on a live Gemini/DABench run. A3, evaluator integration, cost estimation
 and the scored pilot remain outstanding; this does not complete MVP acceptance.
+
+## User-reported Hard10 result clarification
+
+For `experiments/hard10.json`, the reported A1 baseline is 7/10 (70%), with failed
+IDs 178, 572 and 662; the earlier conversational 9/10 estimate is superseded for
+this batch. Per-run evidence is needed to classify failures. Question 572's
+requested date format conflicts with its local label; retain official scoring
+and disclose this ambiguity separately. A3 planning versus memory remains an
+open architectural discussion, not an implemented scope change.
+
+## Verified A2 update
+
+A2 completion now requires final answer components supported by the latest
+successful, untruncated execution stdout, with unique/nonempty components and
+names matching the task's answer-format section. Validation failures are fed back
+within existing budgets; exhausted execution failures cannot yield a completed
+numerical answer. Model instructions also request checking analytical constraints,
+missing values, rounding and evidence. These checks use no labels and do not
+constitute proof of analytical correctness. Hard10 artifacts identify policy
+`react-verification-v1`; the earlier A2 results remain a separate version.
+
+The proposed A3 planner roadmap is in design.md. A3 is not implemented: the plan
+would replace generic working memory with explicit bounded task decomposition,
+progress/dependency tracking and evidence references on top of this verified A2.

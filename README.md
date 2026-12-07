@@ -363,3 +363,50 @@ No labels are loaded. Completion does not establish correctness; question 0's
 expected answer is `@mean_fare[34.65]`. This is a development smoke test, not a
 scored pilot. Error-recovery behavior is tested deterministically by
 `python -m unittest tests.test_react -v`; an easy live question may not need repair.
+
+### A2 on the fixed ten hard questions
+
+With Docker running, the sandbox image built, local Hard10 CSVs available and
+ADC configured, run from the repository root:
+
+```sh
+uv run python -m examples.run_hard10 --architecture A2
+```
+
+This uses the same selection, metadata renderer and scorer as A1. A new run saves
+under `results/hard10/a2/<timestamp>-<unique-id>/`. Current limits permit at most
+60 paid model calls and 50 Python executions across ten questions. Output files:
+`run_manifest.json`, `q<ID>.json` (answer and trace), `report.json` (accuracy,
+component scores and cumulative resources), and `summary.csv`.
+
+To resume only missing questions, pass the printed batch directory:
+
+```sh
+uv run python -m examples.run_hard10 --architecture A2 --output-dir results/hard10/a2/YOUR_RUN_DIRECTORY
+```
+
+Do not point A2 at an A1 directory. Resume rejects changes to architecture, code,
+configuration, input hashes or image. This also means pre-update manifests cannot
+be resumed with the updated runner; retain their original artifacts. A1 remains
+the default when `--architecture` is omitted. Cost remains unknown; date-format
+ambiguity in question 572 is not repaired by the runner.
+
+### Verified ReAct (v1)
+
+A2 now requires final values to match unique answer components printed by its
+latest successful execution. Required names are read from the shared task's
+Answer format section. Failed/truncated execution output cannot support a final
+answer. Failed checks become feedback within the original budgets. The model
+also receives a constraint/data-quality/rounding checklist, without another
+mandatory API call. These checks do not prove analytical correctness or fix
+contradictory benchmark labels.
+
+Run the same command for a NEW batch:
+
+```sh
+uv run python -m examples.run_hard10 --architecture A2
+```
+
+Reports record `react-verification-v1`. Keep the original 7/10 run as unverified
+ReAct; do not resume it with this changed harness or combine its results with the
+new version. The A3 planner roadmap is documented in design.md, not implemented.

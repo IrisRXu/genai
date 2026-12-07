@@ -280,3 +280,159 @@ pandas environment and is saved separately from agent execution accounting.
 Runs save unique result artifacts including input/config/image and full trace;
 labels are never loaded. This helper does not replace the pending scored runner
 or evaluator, and adding it does not imply live A2 validation has passed.
+
+### Hard10 baseline clarification and A3 discussion
+
+The user reports A1 achieved 7/10 (70%) on the frozen selection in
+`experiments/hard10.json`, with incorrect IDs 178, 572, 662. This supersedes the
+previous conversational 9/10 estimate for this batch. The report is user-supplied;
+A1 per-question execution artifacts were not present in this checkout during
+review, so individual failure causes remain unverified.
+
+Inspection of local questions/labels reveals a specification conflict for 572:
+the requested date format is YYYY-MM, while the label is 2018-01-26. ID 178 has
+comma-separated multi-value labels compared as exact strings by the upstream
+scorer (numeric tolerance only applies to scalar-convertible strings). ID 662
+explicitly requests Python statistics functions. Audit actual code, stdout and
+component scores before attributing failures to planning, memory, or verification.
+Retain the official 7/10 result and frozen selection; any ambiguity/format analysis
+must be separately identified and applied consistently to all architectures.
+
+Plan-guided ReAct is under discussion as an alternative A3 to structured working
+memory; no replacement has been adopted. Select the intervention based on observed
+failure modes, and do not provide these label-derived case details to agent prompts.
+
+### A2 Hard10 runner support
+
+`examples/run_hard10.py --architecture A2` reuses the frozen ten-question selection,
+shared metadata renderer and unchanged scorer. It records A2's effective budgets
+and dynamic action schemas in a separate manifest; it does not mutate the A1
+selection file. Results default to architecture-specific directories. Resume
+requires identical manifest and artifacts from the same architecture, preventing
+A1 results being reused as A2. Offline tests cover A2 dispatch, aggregation,
+resume without inference, and rejection of mixed-architecture reuse. No live
+A2 batch was executed as part of this runner change.
+
+### A2 Hard10 observed result and trace audit
+
+Run `results/hard10/a2/20261207T022610Z-403687b99cee450ab7898ee6c5b283fc`
+scored 7/10 with the same incorrect IDs as the reported A1 batch: 178, 572, 662.
+It used 24 model calls, 14 executions, 47,577 reported tokens and 39.95 seconds
+summed agent latency. Thinking-token usage and cost remain unknown.
+
+Trace inspection confirms 178 computed matching numeric values but emitted
+`0.0, 1.0, 0.0629` instead of the exact-string label `0.00, 1.00, 0.0629`.
+572 found the correct full date in its execution output and deliberately rendered
+YYYY-MM as requested; the label instead requires the full date. 662 made five
+unsuccessful executions, repeatedly trying type conversions instead of investigating
+missing values, then submitted numbers unsupported by any successful observation.
+The current `completed` status records protocol completion, not execution success
+or correctness; it is therefore misleading if used as an execution-success rate.
+
+A separate read-only CSV check found one invalid/missing Close/Open pair among
+2,176 rows. Omitting it gives sample SD 284.61, matching the label; the computed
+float median rounds to 1.30 versus label 1.31, so rounding/data assumptions need
+further audit before asserting a fully corrected answer. This diagnostic does not
+change the official score or prompts. A3 options should now consider evidence-
+grounded completion, error diagnosis/replanning, and explicit constraint checks;
+plain task decomposition alone is not established as the remedy.
+
+### A2 verification v1 — implemented
+
+This section supersedes A2's earlier attempt-only completion rule. A2 now uses
+`react-verification-v1` in `agents/verification.py`, shared by any future A3.
+The Hard10 manifest/report records this version and hashes the verification module.
+Preserve earlier A2 results; rerun the full selection into a new directory for
+comparisons. Changes to prompts/code already prevent resuming old manifests.
+
+Deterministic final checks require: (1) the latest execution succeeded, (2) its
+stdout is not truncated, (3) final contains unique, nonempty answer components
+and no other prose, (4) names match the task renderer's Answer format section,
+and (5) every value matches a unique component in that execution's stdout.
+Required names come from the question, never labels. Unstructured callers without
+an Answer format section still get syntax/evidence checks, but not completeness
+checks. Final formatting changes must be produced by code and executed again.
+Diagnostic outputs remain permitted; a successful diagnostic is insufficient
+unless it prints the proposed final components. Failed checks are traced and fed
+back within the original budgets. If the last execution failed and execution is
+no longer permitted, return execution_error/timeout with no answer, without
+spending a model call soliciting an unsupported final. An earlier successful
+execution cannot override a later failed revision.
+
+The existing post-execution model call receives a checklist: inspect constraints,
+missing/nonfinite inputs, statistical conventions, rounding, required components
+and evidence. The model can inspect or revise code within budget; there is no
+separate critic call, model, or hidden retry. Missing-value policies are not
+hardcoded from question 662 and benchmark labels are never exposed.
+
+Limits: controller checks verify evidence consistency, not the correctness of
+printed numbers or analytical logic. Decimal precision described in natural
+language is checked by the prompted model, not a generic hardcoded parser. Thus
+178 is not guaranteed fixed, and the 572 specification conflict remains. The
+trace marks deterministic checks explicitly; it does not claim model checklist
+compliance is independently proven. No live results have been collected for v1.
+
+### A3 planner implementation plan — proposed, not implemented
+
+Proposed research question: does explicit decomposition and progress tracking
+improve completion over verified ReAct, with the same model, input, history,
+tools, verification policy and total call/execution limits? This would replace
+A3's original generic-memory treatment; retain that history as an abandoned
+proposal if this planner design is adopted. Plan state is task-local memory,
+not a separate memory intervention or retrieval system.
+
+1. Add `PlanStep` and `PlanState` contracts in `core/schemas.py`: stable step ID,
+   concise task, dependency IDs, pending/done/blocked status, and execution-event
+   references. Proposed bounds: at most eight steps and 4,000 serialized characters.
+   No answer labels or private chain-of-thought fields.
+2. Implement `agents/planner.py` for validation and state updates: unique IDs,
+   existing dependency references, no dependency cycles, bounded updates and
+   valid execution evidence references. Reject invalid updates and retain prior
+   state, with a logged observation. A reference shows provenance, not correctness.
+3. Add an optional planner strategy to the existing ReAct controller, leaving A2's
+   action parser and prompts unchanged. A3's first model response includes a plan
+   and execute action in the same request; no separate mandatory planner call.
+4. On later calls, include the latest plan alongside full history. Allow progress
+   updates and justified revisions after observations; completed computational
+   steps reference successful executions. One execution may complete several
+   steps. Verification runs identically in A2 and A3. Do not force one call per step.
+5. Gate A3 final on plan coverage plus the shared verification checks. Unfinished
+   or blocked required steps produce feedback within budget, otherwise a failure.
+   Planner state resets per task. Trace plan creation, changes, evidence references
+   and revisions separately from tool results.
+6. Test invalid/cyclic plans, failed evidence references, revision after error,
+   several steps completed in one execution, final with pending work, budgets and
+   task reset. Compare A2/A3 on identical inputs, and verify A2 behavior is unchanged
+   when the strategy is disabled.
+7. Freeze a small DABstep feasibility selection before scoring, after confirming
+   accessible assets and evaluation. Implement its own loader/answer verifier
+   rather than forcing DABench @name[value] contracts onto it. Extend sandbox
+   approved file types/read-only mounts for required supporting documents. Freeze
+   suitable equal A2/A3 budgets before experiments and report this benchmark
+   separately from Hard10. Planning and verification tokens count in total usage.
+
+Implementing the planner does not depend on adopting DABstep; however, longer
+questions with meaningful dependencies are a better test of its hypothesis.
+Proposed ownership: architecture teammate owns planner/controller integration,
+infrastructure owner reviews shared schema changes, evaluation owner owns task
+selection and benchmark adapters. No extra agents or orchestration framework.
+
+### Verified A2 Hard10 observed result
+
+Run `20261207T032257Z-389c4f9dad7e43c592b774bb2f6ed15c` scored 7/10 under
+react-verification-v1, failing 496, 572 and 662. Totals: 23 model calls, 13
+executions, 50,034 tokens and 36.68 seconds. Compared with the earlier A2 trial,
+178 now follows fixed-decimal formatting and passes. 496 regressed: code used
+Year > 2000 (consistent with the question's 'beyond 2000'), missing the explicit
+constraint '2000 and beyond' (Year >= 2000). The evidence gate passed because
+final matched stdout; it does not verify analytical constraints automatically.
+
+662 failed twice, then dropped missing price changes and successfully computed
+median 1.30 and sample SD 284.61. This is actual execution recovery, unlike the
+previous unsupported final. Independent standard-library checks of the local CSV
+found median 1.300995 (both float and exact Decimal subtraction), rounding to 1.30
+under half-up and half-even; the label 1.31 is not explained by those rounding
+modes. Treat this as a local data/label discrepancy requiring upstream audit,
+not a proven agent arithmetic error. 572 remains the previously documented date
+format conflict. Keep official scoring unchanged and report these diagnostics
+separately. Single trials plus changed prompts do not establish causal effects.
