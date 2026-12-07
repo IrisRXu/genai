@@ -51,9 +51,22 @@ class _BoundedOutput:
 
 class DockerSandbox:
     def __init__(self, config_path: str | Path = ROOT / 'config.json',
-                 allowed_root: str | Path = ROOT / 'data/dabench/da-dev-tables'):
+                 allowed_root: str | Path = ROOT / 'data/dabench/da-dev-tables',
+                 *, allowed_extensions: tuple[str, ...] = ('.csv',),
+                 allowed_files: list[str] | None = None):
         self.config = json.loads(Path(config_path).read_text())['sandbox']
         self.allowed_root = Path(allowed_root).resolve(strict=True)
+        self.allowed_extensions = frozenset(allowed_extensions)
+        if not self.allowed_extensions or not self.allowed_extensions <= {'.csv', '.json', '.md'}:
+            raise ValueError('Only CSV, JSON and Markdown extensions are supported')
+        if self.allowed_extensions != {'.csv'} and allowed_files is None:
+            raise ValueError('Non-CSV context requires an explicit file allowlist')
+        self.allowed_files = (frozenset(Path(p).resolve(strict=True) for p in allowed_files)
+                              if allowed_files is not None else None)
+        if self.allowed_files is not None:
+            for path in self.allowed_files:
+                if not path.is_relative_to(self.allowed_root) or not path.is_file() or path.suffix.lower() not in self.allowed_extensions:
+                    raise ValueError('Allowlisted files must be supported files under the approved root')
         for key in ('memory_mb', 'pids_limit', 'tmpfs_size_mb', 'output_limit_chars'):
             value = self.config[key]
             if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
@@ -75,10 +88,12 @@ class DockerSandbox:
         files, names = [], set()
         for value in task_files:
             path = Path(value).resolve(strict=True)
-            if not path.is_relative_to(self.allowed_root) or not path.is_file() or path.suffix.lower() != '.csv':
-                raise ValueError(f'Only CSV files under {self.allowed_root} are approved')
+            if not path.is_relative_to(self.allowed_root) or not path.is_file() or path.suffix.lower() not in self.allowed_extensions:
+                raise ValueError(f'Only supported context files under {self.allowed_root} are approved')
+            if self.allowed_files is not None and path not in self.allowed_files:
+                raise ValueError('File is not in the explicit context allowlist')
             if path.name in names or any(c in str(path) for c in (',', '\n', '\r')):
-                raise ValueError('Duplicate CSV names or unsupported mount path')
+                raise ValueError('Duplicate file names or unsupported mount path')
             names.add(path.name)
             files.append(path)
         return files

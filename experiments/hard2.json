@@ -1,0 +1,76 @@
+{
+  "benchmark_revision": "3d6c4a70198e0a41fadf539f5b43c88b8c1a2d9c",
+  "selected_ids": [
+    109,
+    142,
+    282,
+    326,
+    419,
+    452,
+    529,
+    530,
+    669,
+    690
+  ],
+  "architecture": "A1",
+  "trials_per_question": 1,
+  "run_cap": 10,
+  "max_llm_calls_per_question": 1,
+  "max_execution_calls_per_question": 1,
+  "frozen_before_execution": true,
+  "output_directory": "result/hard2",
+  "selection_details": [
+    {
+      "id": 109,
+      "file_name": "test_Y3wMUE5_7gLdaTN.csv",
+      "reason": "Group loan amounts by education and compare using a t-test."
+    },
+    {
+      "id": 142,
+      "file_name": "election2016.csv",
+      "reason": "Correlate vote difference with percentage-point difference and classify significance."
+    },
+    {
+      "id": 282,
+      "file_name": "veracruz 2016.csv",
+      "reason": "Pearson correlation plus upper-tail z-score outlier detection."
+    },
+    {
+      "id": 326,
+      "file_name": "0020200722.csv",
+      "reason": "Extract event hour from time strings and correlate it with event type."
+    },
+    {
+      "id": 419,
+      "file_name": "bitconnect_price.csv",
+      "reason": "Split weekdays/weekends and compare opening prices with a t-test."
+    },
+    {
+      "id": 452,
+      "file_name": "baro_2015.csv",
+      "reason": "Filter wind direction and correlate wind speed/pressure; raw headers contain leading spaces."
+    },
+    {
+      "id": 529,
+      "file_name": "titanic_test.csv",
+      "reason": "SibSp/Parch correlation and significance on unseen Titanic test data."
+    },
+    {
+      "id": 530,
+      "file_name": "titanic_test.csv",
+      "reason": "Sex-specific age/fare correlations, p-values and relationship classification."
+    },
+    {
+      "id": 669,
+      "file_name": "my_test_01.csv",
+      "reason": "IQR filtering followed by cleaned income statistics."
+    },
+    {
+      "id": 690,
+      "file_name": "ravenna_250715.csv",
+      "reason": "Wind-speed z-score filtering, outlier count and cleaned statistics."
+    }
+  ],
+  "scoring": "Pinned upstream extract_format/is_equal; all ten IDs retained; no repair, task retry, fuzzy matching or LLM judge.",
+  "scope": "Second exploratory hard batch, disjoint from the first batch and the original examples. Provider generation defaults unchanged."
+}

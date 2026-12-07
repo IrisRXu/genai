@@ -2,6 +2,7 @@
 
 Starter scaffold for A1 (single-shot), A2 (ReAct), and A3 (ReAct + memory).
 See [design.md](design.md) and [spec.md](spec.md) for decisions and scope.
+The project now supports InfiAgent-DABench and an additional DABstep dev adapter.
 
 ## Starter checks
 
@@ -287,6 +288,103 @@ selected question remains in the denominator, including empty/failed answers.
 
 After merging A1 and A2, offline discovery passed 45 tests; the 7 opt-in Docker
 integration checks were skipped. This integration check made no model calls.
+
+## Second hard batch (hard2)
+
+Ten more official hard questions, disjoint from previous examples/batches, were
+selected before execution in `experiments/hard2.json`: 109, 142, 282, 326, 419,
+452, 529, 530, 669, 690. Full original data/questions/labels are in `data/dabench`.
+The batch used the same A1 model, prompts, generation defaults and call budgets.
+All artifacts are in the user-requested **`result/hard2/`** (singular `result`),
+which is ignored by Git like the existing `results/` directory.
+
+```sh
+python -m examples.run_hard10 --selection experiments/hard2.json --output-dir result/hard2
+```
+
+The primary end-to-end result is **9/10**, with 10 successful executions, 10
+model calls, 15,268 total tokens and 27.67 seconds summed agent latency. ID 529
+was rejected solely for a trailing period outside its answer fields. This is
+our controller's overly strict syntax check: the original question format also
+includes that period, and the official parser extracts all three correct values.
+All ten raw stdout answers match labels under the official comparison functions.
+This diagnostic is recorded separately, preserving the original 9/10 score and
+all attempts. No model calls were repeated and the validator was not modified.
+
+`result/hard2/report.json` contains primary component scores, `summary.csv` the
+table, `failure_analysis.json` the raw-stdout diagnostic, `q<ID>.json` the full
+model/execution trace, and `run_manifest.json` the exact frozen configuration
+and task packets. Reusing the command with unchanged code/data resumes only
+missing runs; a changed manifest is rejected.
+
+## DABstep: A1 baseline first
+
+DABstep adds multi-file business-rule reasoning: payment CSVs, fee/merchant JSON
+and full Markdown documentation. Pinned public dev assets are described in
+`data/dabstep/README.md`; the unmodified official scorer and CC BY 4.0 attribution
+are in `vendor/dabstep/`. This adapter does not reuse DABench output syntax or
+comparison rules. DABench's default interfaces remain compatible.
+
+Setup from the project root (Conda `genai` environment and Docker Desktop):
+
+```sh
+conda activate genai
+python scripts/fetch_dabstep.py
+python scripts/fetch_dabstep.py --verify-only
+# No API calls; verifies the exact shared task input:
+python -m examples.run_dabstep --prepare-only
+```
+
+The existing sandbox image needs no rebuild. Only explicitly allowlisted context
+files can be mounted. JSON/Markdown support is opt-in and cannot expose labels
+or arbitrary files. Full context (about 24 MB) is ignored by Git and fetched from
+pinned URLs; stripped question records, separated labels, license notices and
+hashes are retained in the repository. No extra host packages are required.
+
+Run A1 for a single task (**one real model call**, at most one execution):
+
+```sh
+python -m examples.run_dabstep --architecture A1 --task-id 1305
+```
+
+The default architecture is A1. Without `--task-id`, the preregistered hard dev
+IDs 1305, 1753 and 1871 are used (three model calls maximum). A2-native adapters
+exist behind explicit `--architecture A2` or `both`, but **no A2 inference has
+been run for this first DABstep experiment**, per the user's scope.
+
+The first A1 run is saved in `result/dabstep/a1-dev3-20261207/`:
+
+| Task | Official result | Diagnosis |
+| --- | --- | --- |
+| 1305 | Correct | Average fee `0.123217` matches the label. |
+| 1753 | Incorrect | Returned 26 of 34 fee IDs; compared capture delay `"1"` literally with rule `"<3"`, excluding all eight missing rules. |
+| 1871 | Incorrect | Printed intermediate fee metadata instead of the numerical counterfactual delta. |
+
+All three executions succeeded; the score is **1/3**, from exactly three model
+calls and three executions, no repairs/retries. Total usage was 24,159 input /
+4,572 output / 28,731 total tokens; thinking usage was unavailable. Summed agent
+latency was 41.32 seconds, including Docker lifecycle. Cost was not estimated.
+`status: completed` only means successful execution/native answer submission;
+correctness is the separate score, not inferred from completion.
+
+The directory includes `report.json`, `summary.csv`, per-task `A1-q<ID>.json`,
+`failure_analysis.json` and the frozen `run_manifest.json`. A shareable summary is
+`reports/dabstep_a1_dev3_20261207.json`. Reusing a matching output directory
+resumes missing runs only; changed code/config/data are rejected. Repeating with
+a new directory creates a new trial, not a replacement for the first result.
+
+Both architectures receive identical business documentation and file samples;
+labels never enter prompts or mounts. Empty native answers are supported when
+guidelines allow them. Failed attempts count in the denominator. The official
+scorer's numeric-sign weakness is preserved but exposed with separate sign/error
+diagnostics; this run's 1/3 result is not affected by that weakness.
+
+Validation: 55 offline checks passed (including existing A1/A2 contracts and new
+native-output/scorer tests), plus a live Docker context test verified CSV/JSON/MD
+access, JSON read-only behavior and rejection of labels. The DABench 529 trailing-
+period validation bug is fixed with a regression test. Earlier experiment files
+and scores remain untouched. These are three public development questions, not
+a held-out benchmark result or evidence of statistical significance.
 
 ## Ownership
 

@@ -4,7 +4,7 @@ import re
 from dataclasses import asdict
 from datetime import datetime, timezone
 from time import perf_counter
-from typing import Any
+from typing import Any, Callable
 
 from agents.prompts import BASELINE_ACTION_SCHEMA, BASELINE_INSTRUCTIONS
 from core.llm import ModelClient
@@ -17,7 +17,7 @@ ANSWER_PATTERN = re.compile(r'@([A-Za-z_][A-Za-z0-9_]*)\[([^\[\]\r\n]+)\]')
 def _validate_stdout(stdout: str, question: str) -> str | None:
     """Syntax/completeness only, never compare to labels or judge correctness."""
     matches = list(ANSWER_PATTERN.finditer(stdout))
-    if not matches or ANSWER_PATTERN.sub('', stdout).strip(' \t\r\n,'):
+    if not matches or ANSWER_PATTERN.sub('', stdout).strip(' \t\r\n,.'):
         return 'stdout must contain only @answer_name[value] fields'
     names = [match[1] for match in matches]
     if len(names) != len(set(names)) or any(not match[2].strip() for match in matches):
@@ -33,8 +33,12 @@ def _validate_stdout(stdout: str, question: str) -> str | None:
 
 
 class BaselineAgent:
-    def __init__(self, llm: ModelClient, sandbox: Sandbox, config: dict[str, Any]):
+    def __init__(self, llm: ModelClient, sandbox: Sandbox, config: dict[str, Any], *,
+                 system_instruction: str = BASELINE_INSTRUCTIONS,
+                 answer_validator: Callable[[str, str], str | None] = _validate_stdout):
         self.llm, self.sandbox, self.config = llm, sandbox, config
+        self.system_instruction = system_instruction
+        self.answer_validator = answer_validator
         if config['a1'] != {'max_llm_calls': 1, 'max_execution_calls': 1}:
             raise ValueError('A1 requires one model call and at most one execution')
         timeout = config['execution_timeout_seconds']
@@ -66,7 +70,7 @@ class BaselineAgent:
         try:
             response = self.llm.generate(
                 messages=[
-                    {'role': 'system', 'content': BASELINE_INSTRUCTIONS},
+                    {'role': 'system', 'content': self.system_instruction},
                     {'role': 'user', 'content': question},
                 ],
                 response_schema=BASELINE_ACTION_SCHEMA,
@@ -102,7 +106,7 @@ class BaselineAgent:
             return finish('execution_error', execution.error or f'Python exit code {execution.exit_code}')
         if execution.stdout_truncated:
             return finish('invalid_answer', 'stdout was truncated; answer may be incomplete')
-        problem = _validate_stdout(execution.stdout, question)
+        problem = self.answer_validator(execution.stdout, question)
         if problem is not None:
             event('validation', {'error': problem})
             return finish('invalid_answer', problem)
