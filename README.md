@@ -508,3 +508,112 @@ uv run python -m examples.run_hard10 --architecture A2
 Reports record `react-verification-v1`. Keep the original 7/10 run as unverified
 ReAct; do not resume it with this changed harness or combine its results with the
 new version. The A3 planner roadmap is documented in design.md, not implemented.
+
+### DABstep A2 prompt v2
+
+A2 now uses `dabstep-react-v2`: focused calculation, targeted inspection, documented
+rule semantics, self-contained execution, and execution-backed final answers.
+This is a prompt-only revision; native evidence matching is not yet enforced by
+code. Model/budgets, A1 and the shared input are unchanged. Start a fresh run:
+
+```sh
+uv run python -m examples.run_dabstep --architecture A2
+```
+
+No Docker rebuild is needed for this prompt change. Preserve previous runs; their
+manifests will not resume with a changed prompt. Run manifests save exact prompts
+and source hashes. The three existing tasks now serve as development cases.
+
+## A3: plan-guided ReAct
+
+A3 adds a bounded plan to the same A2 loop: dependencies, progress, and successful
+execution references. The first call includes the plan and code; later calls
+update the plan. All steps must be done before final. Plans reset between tasks;
+there is no extra planner call, model or tool. Limits remain six model calls and
+five executions per question. Plan references do not prove analytical correctness.
+
+```sh
+# Validate the three DABstep dev task inputs without inference:
+uv run python -m examples.run_dabstep --architecture A3 --prepare-only
+# Run A3 (up to 18 paid calls):
+uv run python -m examples.run_dabstep --architecture A3
+# Or start with one task:
+uv run python -m examples.run_dabstep --architecture A3 --task-id 1305
+# Run A3 on the existing DABench hard selection:
+uv run python -m examples.run_hard10 --architecture A3
+```
+
+No Docker rebuild is needed. Runs save A3 artifacts, plan trace events and
+planner-v1 provenance separately. Start new directories; changed code invalidates
+resume of prior manifests. `--architecture all` runs all three DABstep conditions;
+`both` still runs A1/A2. A3 shares A2's native DABstep validation limitations.
+
+The implementation is `agents/planner.py` plus an optional strategy in
+`agents/react.py`; tests are in `tests/test_planner.py`. Earlier references to
+A3 as unimplemented or as generic memory describe the prior design.
+
+### A3 planner-v2
+
+A3 now requires a final-deliverable step, per-step acceptance criteria and exact
+output quotes for completed steps. The controller verifies quotes against cited
+successful executions; it cannot establish semantic correctness. Instructions
+also address keeping failed steps open and investigating unexpected empty results.
+Budgets and A2 remain unchanged. Run a fresh batch (no Docker rebuild required):
+
+```sh
+uv run python -m examples.run_dabstep --architecture A3
+```
+
+New manifests record planner-v2. Retain planner-v1 runs separately; changed
+contracts and prompts prevent resuming them with this implementation.
+
+## Persistent memory v1
+
+A2 and A3 can read the same frozen, content-addressed memory snapshot. Memory
+does not change the planner or grant extra model/execution calls. Each
+`memory_search` or `memory_fetch` action uses one model call; retrieved records
+are reference material, never execution evidence. The final-only turn disallows
+retrieval. All runs retain the original source files and manual.
+
+Build a source-only seed (six manual-backed rules, no model/Docker calls or task
+answers), then copy its printed snapshot path into the commands below:
+
+```sh
+uv run python -m scripts.build_dabstep_memory
+uv run python -m examples.run_dabstep --architecture A3 --prepare-only --memory-snapshot /path/printed/by/builder
+# Paid inference, when ready:
+uv run python -m examples.run_dabstep --architecture A3 --memory-snapshot /path/printed/by/builder
+# Same memory with ReAct, to isolate planning:
+uv run python -m examples.run_dabstep --architecture A2 --memory-snapshot /path/printed/by/builder
+# Runtime category selection for a richer snapshot:
+uv run python -m examples.run_dabstep --architecture A3 --memory-snapshot /path/printed/by/builder --memory-kinds rule helper
+```
+
+Omit `--memory-snapshot` for the memory-disabled control. A1 remains unchanged
+in `all`/`both` runs; memory on A1 alone is rejected. Use a new output directory
+for each condition. Manifests/reports record the snapshot, enabled categories,
+retrieval bounds, and explicit `A2+memory`/`A3+memory` condition names. Snapshot
+source hashes must match the current context; changed snapshot/category settings
+prevent resuming a previous condition. No Hard10 CLI memory option is added yet.
+
+The initial implementation stores records together in `records.json` alongside
+`manifest.json`, under ignored `memory/snapshots/<hash>/`. The store verifies
+checksums and loads an isolated copy. Index/search/fetch enforce category filters;
+whole records that exceed response bounds are omitted, with an omission count,
+not truncated. Defaults are 6,000 index bytes, 16,000 response bytes, five search
+results, and three fetched IDs. These are compact UTF-8 JSON byte bounds, not
+token counts; provider usage remains the source of token accounting.
+
+The seed contains hand-authored interpretations with exact source quotations and
+explicit limitations. It does not claim empty lists mean null, resolve every
+range endpoint, or provide learned episodes, lessons, or tested helper functions.
+The store supports those categories, but semantic validation and helper sandbox
+tests remain the publisher's responsibility. `publish_snapshot` validates
+structure, provenance, dependencies and approved development IDs; it is not a
+semantic judge. Automatic trace learning/consolidation is not implemented.
+
+No generated helper is executed on the host or automatically mounted. Approved
+helper source in a future snapshot can be fetched into a self-contained sandbox
+script. Removing a category disables its retrieval, not knowledge already
+represented in retained records. See the memory section of `design.md` for the
+construction-source versus runtime-retrieval ablation distinction.

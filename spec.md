@@ -4,7 +4,7 @@ Team: three teammates; individual assignments to be confirmed.
 
 ## Overview
 
-Build and evaluate three data analysis agent architectures: **A1**, single-shot Python code generation and execution; **A2**, iterative ReAct with execution feedback; and **A3**, the same ReAct loop with structured working memory. Use the same Gemini model, Python sandbox, initial dataset information, and benchmark questions across architectures.
+Build and evaluate three data analysis agent architectures: **A1**, single-shot Python code generation and execution; **A2**, iterative ReAct with execution feedback; and **A3**, the same ReAct loop with explicit planning and progress tracking. Use the same Gemini model, Python sandbox, initial dataset information, and benchmark questions across architectures.
 
 The research goal is to understand when iteration and explicit task state improve analytical accuracy and whether those improvements justify additional tokens, latency, execution calls, and cost. InfiAgent-DABench supplies the questions, CSV datasets, labels, and scoring logic. We build a small independent agent harness rather than adopt its full framework.
 
@@ -16,7 +16,7 @@ The immediate milestone is an MVP with preliminary results for the December 7, 2
 - **FR2:** Provide a shared `run(question: str, files: list[str]) -> AgentResult` interface. Include benchmark constraints and answer-format instructions in the task input. Give every architecture the same initial CSV metadata and sample.
 - **FR3:** A1 makes exactly one model call and at most one Python execution. Its generated code prints the final benchmark-formatted answer. It receives no execution feedback and performs no model-based repair or answer reformatting.
 - **FR4:** A2 uses a bounded ReAct loop with structured execution/final-answer actions and raw interaction history. It can inspect data, observe stdout/stderr and errors, and revise code. Record malformed actions, exhausted budgets, API failures, and execution failures distinctly.
-- **FR5:** A3 uses the same loop, history, tools, and budgets as A2, adding explicit working memory for the objective, assumptions, schema facts, findings, completed/pending subtasks, and errors/fixes. Update memory within existing model calls and reset it between tasks.
+- **FR5:** A3 uses the same loop, full history, tools, verification and budgets as A2, adding a bounded plan with dependencies, progress and successful execution references. Create/update it within ordinary action calls, require completed steps before final, and reset it between tasks. This replaces the original generic working-memory proposal.
 - **FR6:** Execute generated Python in a common Docker sandbox with read-only task datasets, network disabled, execution timeouts, resource limits, and isolation between tasks. Capture stdout, stderr, exit status, and timeout status. Do not mount credentials or benchmark labels into the sandbox.
 - **FR7:** Load pinned InfiAgent-DABench questions, labels, and CSV files. Preselect 10–15 in-scope questions, targeting five per upstream difficulty level. Exclude predictive modeling tasks and record selection/exclusion reasons before inspecting agent performance.
 - **FR8:** Reuse the upstream answer parser and comparison rules through a small adapter. Require `@answer_name[value]` output directly. Count all selected questions in the denominator, including missing answers and failed runs; do not inherit upstream's omission of empty/missing responses.
@@ -105,3 +105,26 @@ constitute proof of analytical correctness. Hard10 artifacts identify policy
 The proposed A3 planner roadmap is in design.md. A3 is not implemented: the plan
 would replace generic working memory with explicit bounded task decomposition,
 progress/dependency tracking and evidence references on top of this verified A2.
+
+
+## A3 planner v1 implemented
+
+A3 is now available via `ReactAgent(..., planning_enabled=True)` and both benchmark
+runners' `--architecture A3` option. It shares A2's configured budgets and native
+benchmark validation; the DABstep no-op native final validator remains unchanged.
+Plan gates check structure, dependencies and successful execution references, not
+semantic correctness or actual coverage of every requirement. Planner state is
+bounded to eight steps/4,000 characters, created alongside the first execution,
+and reset per task. Invalid actions/updates consume the existing call budget.
+No extra planner model or call is introduced. Historical memory sections above
+are superseded by this explicit-planning implementation. Live A3 evaluation is
+still outstanding.
+
+## Planner-v2 refinement
+
+A3 plans now require exactly one final-deliverable step and explicit acceptance
+criteria on every step. Completed steps cite successful observations and an exact
+quote from their output; pending/blocked repair steps cannot claim completion
+quotes. Plans describe the complete route to the answer at initialization. Literal
+quote provenance and structural coverage are enforced, while semantic adequacy
+remains a model responsibility. All existing budgets and A2 behavior are unchanged.

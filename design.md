@@ -1,5 +1,14 @@
 # Design Doc: Data Analysis Agent Architecture Comparison
 
+**Current scope:** the opening sections preserve the original DABench MVP design.
+The decision log records subsequent DABstep and planner work. The
+[shared persistent memory design](#shared-persistent-memory-design--december-6-2026)
+below extends that work and supersedes the original exclusion of persistent
+memory. Its initial runtime foundation is implemented as memory-v1; offline
+learning and the remaining architecture are still proposed. Existing runner
+labels remain A1 one-shot, A2 ReAct, and A3 plan-guided ReAct; they are not the
+same labels as the submitted proposal's three architectures.
+
 ## Context and scope
 
 Single-shot analytical code can fail because of schema assumptions, runtime errors, or incorrect analytical logic. Iterative agents can use execution feedback to recover, while structured working memory may help preserve intermediate findings and pending work. Both add resource overhead.
@@ -436,3 +445,488 @@ modes. Treat this as a local data/label discrepancy requiring upstream audit,
 not a proven agent arithmetic error. 572 remains the previously documented date
 format conflict. Keep official scoring unchanged and report these diagnostics
 separately. Single trials plus changed prompts do not establish causal effects.
+
+### DABstep A2 trace audit — existing runs, no prompt changes
+
+Reviewed the complete three-task A2 run at
+`result/dabstep/20261207T040005Z-b66c057d` and the saved A1 summary
+`reports/dabstep_a1_dev3_20261207.json` (A1 raw traces were not present here).
+Separate one-task A2 runs also exist; do not pool them or select best answers as
+if they were the same preregistered trial. The complete run scores 0/3, uses 16
+model calls, 14 executions, 173,964 tokens and 45.93 seconds, versus the saved
+A1 summary's 1/3, 3 calls/executions and 28,731 tokens.
+
+1305: A1's reported answer is correct. A2 spends five executions on lookup and
+exploration, including a truncated dump of 46 fee rules and unrelated payment/
+merchant/acquirer exploration. None computes the requested average fee. The
+final 0.573981 has no numerical execution evidence; the native-answer validator
+accepts it. This is inefficient task focus plus unsupported completion, not a
+correct result rejected by verification.
+
+1753: A2 returns the same 26 IDs as A1, missing the same eight labeled IDs. Its
+code directly compares merchant capture_delay '1' with fee rule strings, rather
+than interpreting '<3' as an inequality. The supplied manual documents range
+semantics. This is a semantic rule-matching error; more calls alone do not repair
+it. The existing A1 summary attributes all eight omissions to this branch.
+
+1871: A2 spends three executions inspecting inputs; its fourth defines a helper
+without producing results, and the fifth still has unfinished calculation code
+and raises 'No matching fee'. The final execution-error gate prevents an
+unsupported final answer. Removing that gate does not repair the missing
+calculation. An earlier separate one-task run did emit an unsupported wrong number.
+
+Recommendation: retain gates, complete native evidence validation, and improve
+A2's generic execution discipline (use supplied context, perform targeted probes,
+interpret documented rules, keep observations concise, produce complete runnable
+calculations under fresh-process semantics). Treat these three tasks as development
+cases after tuning; use additional preselected tasks for evaluation. A larger
+budget is a separate ablation, not a simultaneous change. Avoid implementing
+explicit plan state in A2 if the intended A3 intervention is a planner.
+
+### DABstep A2 prompt revision — dabstep-react-v2
+
+Revised only A2's benchmark-specific instructions in agents/dabstep_prompts.py.
+The common input/A1 prompt, model settings, tools, call budgets and native final
+validator are unchanged. Instructions now favor complete calculations when the
+supplied context suffices, targeted diagnostics, concise output, explicit manual
+semantics, self-contained scripts, diagnosis before repeated fixes, and copying
+an executed final answer. No task IDs, reference values, case-specific solutions,
+planner state or extra model calls were added. REACT_PROMPT_VERSION identifies
+this proposal as dabstep-react-v2; existing run manifests capture the exact prompt
+and file hash. The native validator remains a no-op: evidence discipline here
+is prompted, not controller-enforced. Do not claim this revision closes that gap.
+
+Run a fresh DABstep A2 directory to evaluate the revision; preserve earlier runs.
+These three inspected tasks are development cases after tuning. Test generalization
+on additional preselected tasks, and test larger budgets separately. Existing
+DABstep/ReAct tests: 24 passed, one opt-in integration test skipped. No paid model
+run was launched by this change.
+
+### A3 planner-v1 implemented
+
+The user requested implementing planning; this adopts the plan-guided A3 option
+and supersedes the original generic-memory A3 proposal. `agents/planner.py`
+validates PlanState/PlanStep contracts. `ReactAgent(planning_enabled=True)` adds
+plan instructions and schema fields to the existing A2 controller without changing
+A2 when disabled. A3 runs via --architecture A3 in both benchmark runners; DABstep
+also accepts --architecture all for A1/A2/A3 (`both` retains its A1/A2 meaning).
+
+Each action includes a full `plan` snapshot with steps and revision_reason.
+Initial steps must be pending; each has a stable ID, task, dependencies, status
+and execution evidence IDs. All steps remain in later snapshots; revised tasks
+must reopen, and structural revisions need a reason. Done steps cite preceding
+successful execution IDs (the model-call number shown in observation_id), with
+all dependencies done. Multiple steps may share one execution. Invalid snapshots
+are rejected transactionally, preserve prior state and consume a model call.
+Final requires all steps done before the existing answer validator is applied.
+
+Plan snapshots and revisions are traced as plan events. Each run has fresh plan
+state; full ordinary history remains. Limits are eight steps and 4,000 serialized
+characters. Budgets are still config.react's six model calls/five executions;
+plan generation/updates are part of those calls and all tokens are accounted.
+Manifests record planner-v1, combined prompts and relevant code hashes. Native
+DABstep final evidence matching remains the same limitation as A2; the plan gate
+validates provenance existence, not what code actually established, nor whether
+the model omitted a requirement. No claims of verified analytical correctness.
+
+Tests cover cycles, unknown/duplicate dependencies, bounds, missing/failed/future
+evidence, transactional validation, revisions, incomplete finals, shared evidence,
+recovery, native output and task resets. DABstep A3 prepare-only passed for all
+three local dev IDs without model or Docker calls. No paid A3 run was launched.
+
+### A3 DABstep trace audit — run 20261207T042006Z-07c7547e
+
+Observed 1/3 official accuracy, 2/3 protocol completion, 12 model calls, 9
+executions, 146,880 tokens, and 42.35 seconds. Task 1305 passes with two executions
+and three calls: MCC lookup followed by a complete fee-rule average. Compared
+with the older A2 exploration trace, this is focused progress, but NOT an isolated
+planning effect: manifest comparison confirms identical config/task packets but
+different base A2 system prompts (A3 inherits dabstep-react-v2; the saved A2 batch
+used the earlier prompt). Rerun revised A2 before making planner-effect claims.
+
+1753: three successful executions yield an empty answer, which the task permits
+syntactically but is wrong here. Code rejects empty merchant_category_code lists
+via `is not None` plus `not in []`; all 34 reference rules have empty MCC lists,
+so every reference rule is rejected. Code also compares capture-delay '1' to
+'<3' as strings, and mishandles empty ACI lists. These are semantic bugs, not
+execution failures. At model turn 2, the plan marks rule evaluation done citing
+observation 1, which only printed monthly statistics/range categories and never
+ran rule matching. The validator only checks that observation 1 succeeded; it
+cannot establish that the observation proves that particular step. The later
+repeat produces the same empty answer without investigating exclusion counts.
+
+1871: initial plan has only 'Load datasets and inspect structure'; additional
+steps are appended as work proceeds, so the plan behaves as a retrospective log,
+not an initial end-to-end decomposition. The first three calls gather inputs.
+Execution 4 assumes a matched fee exists and indexes [0], raising IndexError after
+reporting zero matches. It also retains the wrong string-based capture-delay
+comparison. Call 5 proposes another script with the same matching/indexing issue,
+but marks simulation done citing failed observation 4. The controller rejects
+that snapshot and does not execute the proposed script. Five model calls have
+then been used; the sixth is final-only, with failed latest execution, so the
+controller terminates execution_error. Only four executions occurred. Relaxing
+failed-evidence checks would be inappropriate; the proposed repair also retains
+the causal code defect.
+
+Next improvements to consider, not implemented during this audit: require an
+initial plan covering the requested final deliverable; keep failed steps pending
+or blocked during repair; give explicit step-completion criteria and inspect
+observations before accepting a done claim; use general rule-predicate diagnostics
+and sanity checks for unexpected empty results. Machine-verifiable evidence
+relevance would require a stronger artifact/assertion contract, not just execution
+IDs. Keep the controller's no-failed-evidence safeguard. If increasing the repair
+budget, do it as a separate version shared by A2/A3. No code/prompt changes or
+paid evaluations were made for this analysis.
+
+### Shared persistent memory design — December 6, 2026
+
+**Status: architecture target; the initial memory-v1 implementation is documented
+below.** Add a small, versioned knowledge store
+that both ReAct and plan-guided ReAct can read. Planning remains independently
+switchable. This extends the implemented planner rather than replacing it, and
+provides the shared-memory foundation for future separate Planner/Coder/Verifier
+roles. Inline `PlanState` is task-local working state; it is neither persistent
+memory nor a separate multi-agent architecture.
+
+The research question is whether reusable knowledge improves accuracy and cost,
+and whether its benefit depends on planning. Current DABstep inputs already
+include the manual and schema samples. Memory therefore adds validated
+interpretations, join/grain knowledge, reusable computations, and experience;
+it does not introduce first access to those source facts. The audited semantic
+rule-matching failures motivate this design but do not establish its effectiveness.
+
+#### Storage boundaries and contents
+
+Keep three distinct boundaries:
+
+1. **Task state:** current plan, observations, retrieved record IDs, generated
+   code, and answer. Reset per question; retain the same history policy across
+   comparison conditions.
+2. **Published memory:** one immutable snapshot, shared by every role and fixed
+   for a scored evaluation. No evaluated task can modify retrievable memory.
+3. **Development archive:** raw traces and candidate records for offline
+   extraction and consolidation. Evaluation traces are saved separately for
+   analysis and cannot enter this builder until that evaluation is concluded
+   and those questions are explicitly retired from held-out use.
+
+| Record type | Contents | Validation and provenance |
+| --- | --- | --- |
+| Data card | Table grain, units, join relationships/cardinalities, observed uniqueness, missingness caveats | Reproducible profiling and source hashes; observed uniqueness is not a guaranteed business key |
+| Domain rule | Atomic rule, applicability, exceptions, examples | Manual section references and source-supported semantics |
+| Helper | Parameterized Python computation, signature, preconditions, limitations, usage example | Sandbox tests, dependency versions, and permitted development evidence |
+| Lesson | Failure symptom, diagnosed cause, conditional repair, counterexample | Execution/source references; distinguish an observed failure from a speculative diagnosis |
+| Episode | Short task/attempt summary and outcome, linked to the full trace | Explicit evidence status, including failed attempts and unresolved results |
+
+Source-derived cards are a versioned cache; learned lessons and procedures are
+durable experience. Do not store question-ID-to-answer mappings or treat cached
+aggregate answers as reusable procedures. Retain raw traces as provenance, but
+retrieve bounded episode summaries by default.
+
+Proposed filesystem layout:
+
+```text
+memory/
+  snapshots/<snapshot_id>/
+    manifest.json
+    index.jsonl
+    cards/
+    rules/
+    helpers/
+    lessons/
+    episodes/
+  candidates/
+```
+
+Each record has `id`, `kind`, a short retrieval description, tags, applicability,
+body path, source citations/hashes, development execution references, validation
+checks, dependency IDs, and supersession status. Use explicit states such as
+`candidate`, `verified`, `conflicted`, and `deprecated`; only approved records
+are published. “Verified” identifies the checks actually passed: execution
+success, a unit test, source support, and agreement with a development label
+are different evidence, not interchangeable guarantees of correctness.
+
+The snapshot manifest pins approved development IDs, data/manual hashes, builder
+and model versions, dependency versions, record hashes, and validation results.
+Dependency links allow changed source rules to invalidate affected helpers and
+lessons. Quarantine conflicting claims until resolved against source evidence.
+
+#### Runtime retrieval and shared access
+
+Implement the store behind `agents/memory.py`, with a small interface:
+
+```python
+index(allowed_kinds, max_tokens)
+search(query, allowed_kinds, dataset_version, limit)
+fetch(ids, allowed_kinds, max_tokens)
+```
+
+Inject a compact index at task start. Search returns record IDs, short
+descriptions, applicability, and evidence metadata; fetch returns bounded record
+contents. Start with file/column/tag matching and lexical ranking with stable
+tie-breaking. A vector database, embeddings, and LLM query rewriting are not
+required for the initial implementation. Freeze index, result, and fetch bounds
+after development testing; do not silently truncate provenance or preconditions.
+
+All roles use the same snapshot and access controls. A future Planner can fetch
+rules and procedure summaries, a Coder helper contracts and source, and a
+Verifier assumptions, source evidence, and validation results. Different
+retrieval selections do not imply different stores. The Router relies on current
+task status. During evaluation, none of these roles can publish memory updates.
+
+Add memory tools as optional controller actions without changing behavior when
+memory is disabled. Log queries, returned/fetched IDs, snapshot identity, and
+context size. An LLM request choosing a retrieval action consumes the shared
+model-call budget; retrieval output contributes to subsequent input tokens.
+Retrieval is not a free extra reasoning loop. Keep the allowed memory tools and
+retrieval limits identical in memory-enabled controller comparisons.
+
+For initial helper execution, fetch approved helper source and include it in the
+self-contained sandbox script. The current sandbox starts fresh per execution
+and does not permit arbitrary Python module mounts. A later optimization may
+mount only the approved helper directory read-only at a fixed import path;
+record its snapshot hash and remove that access in helper-disabled conditions.
+Do not import generated helpers into the host process or broadly relax input
+allowlists. Log source retrieval; explicit helper-use instrumentation is needed
+before claiming actual helper invocation counts.
+
+Keep deterministic answer-evidence guards common across conditions, distinct
+from the additional LLM Verifier promised in the proposal. Complete the native
+DABstep evidence-validation gap before claiming equivalent guarantees to
+DABench. Agreement with memory is not independent verification: every role can
+reuse the same incorrect helper or rule.
+
+#### Offline construction, validation, and consolidation
+
+Use a batch workflow: **extract → validate → consolidate → publish**.
+
+1. Profile approved source files and extract manual-backed atomic rules.
+2. Run development tasks and archive code, observations, outcomes, and costs.
+3. Propose reusable helpers and conditional lessons from those records.
+4. Validate candidates against source semantics and sandbox tests. Helper tests
+   should cover documented boundaries, missing/empty values, unsupported cases,
+   unmatched or overlapping rules, units, and aggregation denominators as
+   applicable. Never silently choose the first matching rule without source
+   justification.
+5. Deduplicate, reconcile conflicts, and retain links to supporting traces.
+6. Publish an immutable snapshot and freeze it before evaluation.
+
+This batch script is the proposed “dreaming” step; it needs no continuously
+running agent. Initial priorities are source-backed rules and a few tested
+helpers, followed by lessons and selected episode summaries. Data cards should
+add grain/join semantics rather than merely duplicate existing schema prompts.
+Memory construction should use the same model if results are described as a
+same-model architecture comparison. A stronger teacher is a separately disclosed
+intervention. Record failed construction attempts as well as accepted outputs.
+
+Only approved development questions/traces may guide consolidation. Shared
+benchmark data and manuals remain valid source inputs; held-out questions,
+answers, and execution traces cannot guide tuning or snapshot updates. The
+currently public DABstep configuration has 450 default and 10 development
+questions, so explicitly establish the scoring/submission route and reserve
+evaluation questions before making performance claims. Questions already used
+to diagnose or tune the agent are development cases. A holdout from the public
+dev split must be reported as such, not as official test performance.
+
+#### Evaluation and required ablations
+
+Use explicit condition names rather than overloading the existing A1/A2/A3
+runner labels. Preserve one-shot as an additional baseline if useful.
+
+| Controller | Memory disabled | Same frozen snapshot enabled |
+| --- | --- | --- |
+| ReAct | ReAct | ReAct + memory |
+| Plan-guided ReAct | Planning | Planning + memory |
+
+This four-condition comparison tests memory alone, planning alone, and their
+interaction. Estimate the interaction as
+`(planning+memory − planning) − (ReAct+memory − ReAct)` on paired accuracy
+outcomes; a positive point estimate alone does not establish synergy. Later
+separate Planner/Coder roles constitute an explicitly named additional condition,
+not a relabeling of inline planning. The submitted proposal's full multi-agent
+system still requires those roles, routing, an LLM Verifier, and parallel
+trajectories; this memory design supplies their common store.
+
+Remove each memory category one at a time from a preselected full-memory
+condition. Separately ablate the LLM Verifier and three-versus-one trajectories
+once implemented. Enforce category filtering in the initial index, search,
+fetch, automatic injection, and helper mounts. Keep original data/manual access
+and common deterministic guards available. Removing richer data cards must not
+also disable source-schema verification. Define the no-LLM-Verifier routing and
+candidate-selection behavior before evaluating that ablation.
+
+These category removals measure **runtime access to representations**. Removing
+rule prose does not remove rules encoded in retained helpers; removing episode
+retrieval does not erase lessons distilled from those episodes. To measure a
+construction source instead, rebuild the snapshot without that source and its
+derived descendants. Report which question each ablation answers and preserve
+provenance to make this distinction auditable.
+
+Hold model/settings, source context, sandbox semantics, common guards, questions,
+and total per-question inference budgets fixed. All roles, retrieval decisions,
+verification, retries, and candidate trajectories share that budget. Freeze any
+necessary budget revision for every compared condition before scored runs.
+Report offline construction/consolidation cost separately, plus amortized total
+cost for a stated number of questions. Include failed runs in resource metrics.
+
+Report Easy/Hard accuracy, paired differences and uncertainty, structural versus
+silent errors, execution recovery, latency, tokens, cost per correct answer, and
+memory-helped/memory-harmed cases. Retrieval coverage and helper use are
+diagnostics, not proof of causality. DABstep Hard questions include related
+parameterizations; use family-aware uncertainty where a reliable mapping exists,
+otherwise disclose dependence. If ablations use a smaller preselected stratified
+subset, run their full-system control on that same subset and state the resulting
+limits on precision. No cherry-picking tasks after inspecting outcomes.
+
+#### Implementation sequence and research basis
+
+1. Validate the implemented planner and common native-answer evidence checks.
+2. Implement the versioned store, optional retrieval actions, category filtering,
+   and trace/manifest integration.
+3. Populate source-backed rules, useful cards, and a small tested helper library.
+4. Add selected episodic summaries, conditional lessons, and batch consolidation.
+5. Freeze a snapshot and manifests; run the planning × memory comparison and
+   required category ablations before expanding orchestration.
+
+Focused checks should cover disabled-mode behavior, snapshot isolation and
+version mismatch, retrieval bounds, category access through every path, helper
+behavior at semantic boundaries, candidate rejection, and separation of
+development inputs from evaluation logs. This section adds no implementation or
+claim of a new scored result.
+
+Research rationale and qualifications:
+
+- [MemCurrent](https://www.databricks.com/blog/memcurrent-designing-persistent-memory-production-agents)
+  supports traces plus derived knowledge, index/search/fetch, and offline
+  consolidation. Reported pass rates are 35.8% episodic-only, 66.1% derived-only,
+  and 68.4% combined on its internal benchmark. These motivate prioritizing
+  derived knowledge, not a prediction of DABstep gains.
+- [NVIDIA's DABstep system](https://huggingface.co/blog/nvidia/nemo-agent-toolkit-data-explorer-dabstep-1st-place)
+  supports reusable helpers, but its result combines stronger-model preparation
+  and test-question-conditioned reflection. Do not describe it as a controlled
+  same-model, frozen-dev-only memory result or copy that adaptation into ours.
+- [Snowflake verified queries](https://docs.snowflake.com/en/user-guide/views-semantic/verified-query-repository)
+  motivate trusted computation examples and verification metadata;
+  [LangMem](https://langchain-ai.github.io/langmem/concepts/conceptual_guide/)
+  motivates explicit extraction and consolidation.
+- [DS-STAR](https://arxiv.org/html/2509.21825v4) supports planning and grounded
+  verification, not an isolated cross-task-memory effect.
+- The [Spark 34× comparison](https://www.databricks.com/blog/built-agents-case-spark-declarative-pipelines)
+  concerns engine-level declarative validation versus procedural pipelines. It
+  does not establish that an LLM Python schema checker yields that saving.
+- [DABstep](https://arxiv.org/html/2506.23719v1) uses quasi-exact scoring with
+  type-specific normalization/tolerance; do not describe all answers as literal
+  string equality or reuse the DABench answer contract.
+
+Full research and source qualifications are in
+[Data analysis agent memory architecture](reports/Data%20analysis%20agent%20memory%20architecture.md).
+
+### Persistent memory v1 implemented — December 7, 2026
+
+Implemented the runtime foundation in `agents/memory.py`, composed with both
+ReAct and planner-v2. A validated snapshot is explicitly supplied when memory is
+enabled; disabled mode retains its prior action schema and prompt. The store
+loads an isolated copy, verifies source/record/manifest hashes, and filters
+categories in the index, lexical search, direct fetch, and exposed dependency
+metadata. Records require provenance, applicability, declared checks, approved
+development IDs, and an acyclic dependency graph. Publication rejects candidates
+and unknown dependencies but does not independently prove semantic correctness.
+
+An initial index is injected once per task. Search/fetch actions consume ordinary
+model calls without executions or plan updates; they cannot serve as successful
+execution observations and are prohibited on the final-only turn. Traces record
+snapshot settings, retrieval requests and complete bounded responses. All task
+history resets between questions; no runtime write or consolidation action exists.
+
+Implementation choices relative to the proposal: records are stored together in
+`records.json` beside a content-addressed `manifest.json`, rather than one body
+file per category. Retrieval bounds are compact serialized UTF-8 bytes, not
+estimated tokens: 6,000 for the index and 16,000 per search/fetch response, with
+five search results and three fetched IDs. Whole records are omitted with a
+count if they do not fit; provenance and applicability are never cut off.
+These are initial defaults, not experimentally optimized or frozen study settings.
+
+`python -m scripts.build_dabstep_memory` publishes six source-only rule records
+using pinned context hashes and exact manual statements. Hand-authored
+interpretations retain uncertainty around empty lists, interval endpoints, and
+the manual's inconsistent fraud-ratio wording. The builder reads no task labels
+or traces and uses no LLM. This is curated source memory, not demonstrated
+cross-task learning. Helpers, cards, lessons and episodes are supported record
+types but are not populated by this seed; automatic extraction/consolidation and
+helper validation remain subsequent work.
+
+The DABstep runner accepts `--memory-snapshot` and `--memory-kinds` for A2/A3,
+records explicit condition names and snapshot/category/bound settings, verifies
+current source hashes, and refuses resume when the condition changes. A1 remains
+unchanged. `--prepare-only` validates this configuration without paid inference.
+The generic controller accepts memory for either benchmark, but Hard10's CLI
+does not yet expose it. Native DABstep answer-evidence limitations are unchanged.
+
+Tests cover integrity/tampering, dataset mismatch, direct-fetch category bypass,
+whole-record bounds, candidate/dependency rejection, call accounting, planner
+composition, retrieval-versus-execution evidence, final-only restrictions, and
+task reset. No paid model run or claim of improved benchmark accuracy accompanies
+this implementation.
+
+### Planner-v2: initial coverage and completion evidence
+
+After the user reported revised A2 still scored zero, proceeded with the A3 audit
+recommendations. No model, tool, call-budget, A2 prompt or benchmark scoring changes.
+A3 now requires exactly one `kind=deliverable` step in its initial plan, every step
+has an observable `acceptance` condition, and every done step has a short exact
+`evidence_quote` found in stdout/stderr of a cited successful observation. Pending
+or blocked steps cannot claim a completion quote. Acceptance/kind changes count as
+structural revisions and require reopening before completion. Invalid snapshots
+still preserve prior state and consume a call; feedback explicitly instructs the
+model to keep failed steps pending/blocked while proposing repairs.
+
+Planner instructions require a full task decomposition through the actual requested
+answer up front, instead of an inspection-only log. They add generic diagnostic
+advice for unexpected empty matches: predicate-level counts, representative rejected
+rows and manual-defined range/null/empty-list semantics. No case IDs, labels or
+benchmark-specific answers are added. One execution may still satisfy several
+steps. The eight-step/4,000-character plan limits and 500-character quote bound
+keep the contract compact; all planning tokens count toward normal model usage.
+
+The controller verifies the existence of a deliverable step and the literal source
+of quotes; it cannot certify that the deliverable fully covers the question or that
+a quoted observation semantically proves its acceptance criterion. A model may
+still misinterpret rules or cite irrelevant but real output. This limitation is
+explicit rather than claiming semantic verification. Native DABstep validation
+remains unchanged. New run manifests identify planner-v2 and code/prompt hashes;
+old runs must remain separate. Tests: 80 passed, eight opt-in checks skipped.
+No paid evaluations or image rebuilds were performed for this revision.
+
+### Planner-v2 pilot trace review
+
+Run `result/dabstep/20261207T043845Z-e483572b` scored 2/3 (1305 and 1753),
+versus planner-v1's 1/3. It used 14 model calls, 11 executions, 194,810 tokens
+and 53.03 seconds of summed agent latency. This is a three-case development
+result after inspecting these cases, not a held-out estimate or an isolated
+measurement of the planner's causal contribution.
+
+- 1305 computed 0.123217 from 46 matched rules in two executions. Its first
+  output was still truncated from printing rule records, but the second
+  execution computed the answer from the files directly.
+- 1753 produced all 34 expected fee IDs. Its final script interprets capture
+  delay `1` as satisfying `<3`, treats empty account/MCC/ACI lists as unrestricted,
+  and uses fraudulent transaction value divided by total transaction value.
+  One model call was rejected for a quote containing a literal escaped newline;
+  it repaired the quote and finished with six model calls/four executions.
+- 1871 exhausted five executions, then terminated with `execution_error`:
+  `No matching fee for payment 16900553593`. Its final script still compares
+  capture-delay strings literally, computes fraud by transaction count rather
+  than value, and arbitrarily selects the first rule when several match. The
+  fourth execution already reported zero to four matches per transaction;
+  the fifth did not resolve the matching semantics before attempting totals.
+  The first three executions were preparatory; no repair execution remained.
+- Completion evidence is still only syntactically grounded: both 1753 and
+  1871 marked the deliverable done using intermediate statistics. In 1871,
+  `Jan payments count: 1201` was accepted as evidence for a completed fee delta.
+  The failure gate prevented an unsupported final answer, but the plan itself
+  did not establish semantic completion.
+
+Next experimental priorities: require an early end-to-end candidate calculation
+and reserve repair capacity; bind deliverable evidence to a distinct printed
+answer artifact; evaluate frozen revisions on additional unseen tasks. Literal
+answer linkage would strengthen provenance, not prove numerical correctness.
+No agent behavior or budgets changed during this trace review.

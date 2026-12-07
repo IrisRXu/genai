@@ -1,4 +1,4 @@
-"""Fixed one-trial A1 or A2 batch. Resume only missing records; labels loaded last."""
+"""Fixed one-trial A1, A2 or A3 batch. Resume only missing records; labels loaded last."""
 import argparse
 import csv
 import hashlib
@@ -11,6 +11,7 @@ from pathlib import Path
 from agents.baseline import BaselineAgent
 from agents.react import ReactAgent, action_schema
 from agents.verification import POLICY_VERSION
+from agents.planner import Planner, PLANNER_VERSION, PLANNER_INSTRUCTIONS
 from agents.prompts import BASELINE_ACTION_SCHEMA, BASELINE_INSTRUCTIONS, REACT_INSTRUCTIONS, render_task
 from core.dataset_metadata import csv_metadata
 from core.llm import VertexModelClient
@@ -52,7 +53,7 @@ def inspect_sandbox_image(image):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--architecture', choices=['A1', 'A2'], default='A1')
+    parser.add_argument('--architecture', choices=['A1', 'A2', 'A3'], default='A1')
     parser.add_argument('--selection', type=Path, default=ROOT / 'experiments/hard10.json',
                         help='Frozen ten-question selection manifest')
     parser.add_argument('--output-dir', type=Path, help='Reuse the same directory to resume missing runs only')
@@ -96,12 +97,13 @@ def main():
         'core/schemas.py', 'core/dataset_metadata.py', 'examples/run_hard10.py',
         'evaluation/evaluator.py', 'vendor/dabench/scoring.py',
     ]
-    if architecture == 'A2':
-        harness_files.append('agents/verification.py')
+    if architecture != 'A1':
+        harness_files.extend(['agents/verification.py', 'agents/planner.py'])
     frozen = {
-        'verification_policy': POLICY_VERSION if architecture == 'A2' else None,
+        'verification_policy': POLICY_VERSION if architecture != 'A1' else None,
         'architecture': architecture, 'selection': selection, 'config': config, 'image_id': sandbox.image_id,
-        'system_instruction': BASELINE_INSTRUCTIONS if architecture == 'A1' else REACT_INSTRUCTIONS,
+        'system_instruction': BASELINE_INSTRUCTIONS if architecture == 'A1' else REACT_INSTRUCTIONS + (PLANNER_INSTRUCTIONS if architecture == 'A3' else ''),
+        'planner_policy': PLANNER_VERSION if architecture == 'A3' else None,
         'action_schema': BASELINE_ACTION_SCHEMA if architecture == 'A1' else {
             'execute_only': action_schema(execute=True, final=False),
             'execute_or_final': action_schema(execute=True, final=True),
@@ -112,6 +114,9 @@ def main():
         'harness_sha256': {name: digest(ROOT / name) for name in harness_files},
         'tasks': {str(i): tasks[i] for i in ids},
     }
+    if architecture == 'A3':
+        frozen['action_schema'] = {name: Planner().schema(schema)
+                                   for name, schema in frozen['action_schema'].items()}
     manifest_path = directory / 'run_manifest.json'
     if manifest_path.exists():
         if json.loads(manifest_path.read_text()) != frozen:
@@ -124,7 +129,8 @@ def main():
     missing = [i for i in ids if not (directory / f'q{i}.json').exists()]
     if missing:
         with VertexModelClient() as client:
-            agent = agent_type(client, sandbox, config)
+            agent = (agent_type(client, sandbox, config, planning_enabled=True)
+                     if architecture == 'A3' else agent_type(client, sandbox, config))
             for question_id in missing:
                 task = tasks[question_id]
                 result = agent.run(task['packet'], task['files'])
@@ -151,7 +157,7 @@ def main():
         scoring['artifact'] = str(directory / f'q{scoring["id"]}.json')
     correct = sum(s['whole_question_correct'] for s in scores)
     report = {
-        'verification_policy': POLICY_VERSION if architecture == 'A2' else None,
+        'verification_policy': POLICY_VERSION if architecture != 'A1' else None,
         'architecture': architecture, 'selected_ids': ids, 'correct_questions': correct, 'total_questions': len(ids),
         'accuracy': correct / len(ids),
         'incorrect_ids': [s['id'] for s in scores if not s['whole_question_correct']],

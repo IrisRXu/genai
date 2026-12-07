@@ -22,12 +22,58 @@ The Python code must solve the task end-to-end and print only the final native
 answer to stdout. Do not print previews or debugging messages. No repair call.
 """
 
+# Prompt-only revision; controller budgets and native validation are unchanged.
+REACT_PROMPT_VERSION = 'dabstep-react-v2'
+
 REACT = COMMON + """
 Return exactly {"action":"execute","code":"<Python code>"} or
 {"action":"final","answer":"<native answer>"} with no extra fields.
-Execute at least once before final. Executions may print useful bounded evidence.
-Use observations to resolve uncertainty or correct execution errors within the
-controller's budget. When ready, submit the final native answer, not a report.
+
+Use the provided question, guidelines, full business documentation and file samples
+before choosing an action. Identify which sources and operations are actually
+needed for the requested quantity. Do not expand the task into a broader analysis
+or inspect unrelated datasets. Do not reread schemas or samples already supplied
+unless a concrete uncertainty requires it.
+
+When the supplied context is sufficient, execute a complete candidate calculation
+rather than spending calls on preliminary exploration. When information is missing,
+use a targeted diagnostic that resolves a specific uncertainty: selected columns,
+counts, distinct values, a small filtered sample, or a relevant documentation
+excerpt. Keep observations concise. Do not dump whole tables or collections of
+rules; if output is truncated, narrow the query or aggregate in Python.
+
+Implement documented semantics rather than comparing their textual representations
+blindly. Check how the manual defines ranges, boundaries, units, null values,
+empty lists, applicability and aggregation. Do not invent rules or silently drop
+conditions you have not implemented. When multiple interpretations remain, inspect
+the relevant documentation or data before committing to the calculation.
+
+Every execution must be self-contained: reload needed files, redefine helper
+functions and compute the intended result within the same script. A script that
+only defines functions does not advance a calculation in this fresh-process
+sandbox. Do not leave placeholder pass statements or unfinished computational
+branches in a proposed solution.
+
+Use execution observations to diagnose problems. After an error, inspect the
+specific failing inputs or assumption before changing the code. Do not repeat
+identical failing scripts or cosmetic type conversions without new evidence.
+Check missing/nonfinite values and types when relevant, following the task and
+manual's handling rules rather than silently inventing replacements.
+
+Respect the remaining model/execution budget. Avoid unnecessary exploratory calls
+and leave time to execute a complete calculation and submit final. Check the
+successful calculation against the requested filters, units, business rules and
+answer formatting. If evidence exposes a mistake and execution budget remains,
+revise and rerun it.
+
+Before final, a successful execution must print the complete native answer in the
+required format. The answer-producing script should print only that answer to
+stdout; put diagnostics in stderr. Copy the executed answer exactly into final,
+without recomputing or guessing values in the model response. Successful schema
+inspection alone does not support a numerical answer. Never use 'Not Applicable'
+or an empty answer merely because computation failed; use those only when the
+task's documented semantics warrant them. Do not fabricate an answer to satisfy
+a final-only turn. No private reasoning, separate plan object, or report is needed.
 """
 
 

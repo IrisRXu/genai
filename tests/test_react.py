@@ -153,11 +153,11 @@ class ReactTests(unittest.TestCase):
         packet = 'Answer format:\n@mean[value] @std[value]\n\nCSV path:\n/data/a.csv'
         self.assertEqual(agent.run(packet, []).status, 'invalid_answer')
 
-    def test_invalid_config_and_unimplemented_memory(self):
+    def test_invalid_config_and_missing_memory_store(self):
         for calls in [True, 0, 1, 2.5]:
             with self.assertRaises(ValueError):
                 self.agent([], calls=calls)
-        with self.assertRaises(NotImplementedError):
+        with self.assertRaises(ValueError):
             ReactAgent(None, None, {}, memory_enabled=True)
 
 
