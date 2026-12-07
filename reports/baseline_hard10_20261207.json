@@ -1,0 +1,294 @@
+{
+  "experiment": "A1 hard10, first trial, 2026-12-07",
+  "benchmark_revision": "3d6c4a70198e0a41fadf539f5b43c88b8c1a2d9c",
+  "model": "gemini-3.5-flash-lite",
+  "generation_settings": {},
+  "generation_defaults_note": "Provider defaults were used; settings_frozen in the shared config remains false. This is exploratory.",
+  "image_id": "sha256:300aeeb667ee190c12e6cd1b8ef12285aef9730900df946c9a1867bf60253f3e",
+  "selection_manifest": "experiments/hard10.json",
+  "summary": {
+    "selected_ids": [
+      77,
+      178,
+      309,
+      415,
+      496,
+      572,
+      574,
+      662,
+      665,
+      733
+    ],
+    "correct_questions": 7,
+    "total_questions": 10,
+    "accuracy": 0.7,
+    "incorrect_ids": [
+      178,
+      572,
+      662
+    ],
+    "completed_questions": 9,
+    "total_llm_calls": 10,
+    "total_execution_calls": 10,
+    "usage": {
+      "input_tokens": 12981,
+      "output_tokens": 2873,
+      "thinking_tokens": null,
+      "total_tokens": 15854
+    },
+    "estimated_model_cost_usd": null,
+    "total_agent_latency_seconds": 27.112950624956284
+  },
+  "failure_analysis": {
+    "178": {
+      "category": "formatting_error",
+      "detail": "Model printed 0.0, 1.0, 0.0629; required 0.00, 1.00, 0.0629. Composite values are compared as exact text by upstream scorer. Numerical calculations agree."
+    },
+    "572": {
+      "category": "benchmark_format_label_inconsistency",
+      "detail": "Question format explicitly requires YYYY-MM. Model prints 2018-01; label is 2018-01-26. Model internal code identifies the full maximum date before formatting it. Percentage change 0.23 is correct. Strict official score remains failure.",
+      "verified_max_spx_date": "2018-01-26"
+    },
+    "662": {
+      "category": "execution_error_missing_values",
+      "detail": "Generated code passes price changes containing missing values to statistics.stdev; execution raises AttributeError: float object has no attribute numerator. No valid final answer.",
+      "missing_price_row_count": 1,
+      "missing_rows": [
+        {
+          "line": 2150,
+          "date": "2020-08-04",
+          "Open": "null",
+          "Close": "null"
+        }
+      ]
+    }
+  },
+  "scores": [
+    {
+      "id": 77,
+      "label_answers": {
+        "Highest_Monthly_Average_Close_Price": "1, 2018, 88.32"
+      },
+      "predicted_answers": {
+        "Highest_Monthly_Average_Close_Price": "1, 2018, 88.32"
+      },
+      "correctness": {
+        "Highest_Monthly_Average_Close_Price": true
+      },
+      "whole_question_correct": true,
+      "correct_components": 1,
+      "total_components": 1,
+      "status": "completed"
+    },
+    {
+      "id": 178,
+      "label_answers": {
+        "sex_encoded_count": "314, 577",
+        "fare_after_scaling": "0.00, 1.00, 0.0629"
+      },
+      "predicted_answers": {
+        "sex_encoded_count": "314, 577",
+        "fare_after_scaling": "0.0, 1.0, 0.0629"
+      },
+      "correctness": {
+        "sex_encoded_count": true,
+        "fare_after_scaling": false
+      },
+      "whole_question_correct": false,
+      "correct_components": 1,
+      "total_components": 2,
+      "status": "completed"
+    },
+    {
+      "id": 309,
+      "label_answers": {
+        "fare_kurtosis": "33.20",
+        "age_values_within_one_stdev": "516",
+        "fare_skewness": "4.78",
+        "fare_values_within_one_stdev": "818",
+        "age_skewness": "0.39",
+        "age_kurtosis": "0.17"
+      },
+      "predicted_answers": {
+        "age_skewness": "0.39",
+        "age_kurtosis": "0.17",
+        "age_values_within_one_stdev": "516",
+        "fare_skewness": "4.78",
+        "fare_kurtosis": "33.20",
+        "fare_values_within_one_stdev": "818"
+      },
+      "correctness": {
+        "fare_kurtosis": true,
+        "age_values_within_one_stdev": true,
+        "fare_skewness": true,
+        "fare_values_within_one_stdev": true,
+        "age_skewness": true,
+        "age_kurtosis": true
+      },
+      "whole_question_correct": true,
+      "correct_components": 6,
+      "total_components": 6,
+      "status": "completed"
+    },
+    {
+      "id": 415,
+      "label_answers": {
+        "survived_fare_mean": "40.82",
+        "not_survived_fare_std": "32.41",
+        "fare_difference_significance": "significant",
+        "not_survived_fare_mean": "21.96",
+        "survived_fare_std": "71.36"
+      },
+      "predicted_answers": {
+        "survived_fare_mean": "40.82",
+        "survived_fare_std": "71.36",
+        "not_survived_fare_mean": "21.96",
+        "not_survived_fare_std": "32.41",
+        "fare_difference_significance": "significant"
+      },
+      "correctness": {
+        "survived_fare_mean": true,
+        "not_survived_fare_std": true,
+        "fare_difference_significance": true,
+        "not_survived_fare_mean": true,
+        "survived_fare_std": true
+      },
+      "whole_question_correct": true,
+      "correct_components": 5,
+      "total_components": 5,
+      "status": "completed"
+    },
+    {
+      "id": 496,
+      "label_answers": {
+        "range_STEM": "17.7",
+        "mean_STEM": "125.11"
+      },
+      "predicted_answers": {
+        "mean_STEM": "125.11",
+        "range_STEM": "17.70"
+      },
+      "correctness": {
+        "range_STEM": true,
+        "mean_STEM": true
+      },
+      "whole_question_correct": true,
+      "correct_components": 2,
+      "total_components": 2,
+      "status": "completed"
+    },
+    {
+      "id": 572,
+      "label_answers": {
+        "max_SPX_date": "2018-01-26",
+        "AAPL_price_percentage_change": "0.23"
+      },
+      "predicted_answers": {
+        "max_SPX_date": "2018-01",
+        "AAPL_price_percentage_change": "0.23"
+      },
+      "correctness": {
+        "max_SPX_date": false,
+        "AAPL_price_percentage_change": true
+      },
+      "whole_question_correct": false,
+      "correct_components": 1,
+      "total_components": 2,
+      "status": "completed"
+    },
+    {
+      "id": 574,
+      "label_answers": {
+        "MSFT_VIX_correlation": "-0.43",
+        "SPY_VIX_correlation": "-0.58",
+        "MSFT_SPY_correlation": "0.94"
+      },
+      "predicted_answers": {
+        "MSFT_SPY_correlation": "0.94",
+        "MSFT_VIX_correlation": "-0.43",
+        "SPY_VIX_correlation": "-0.58"
+      },
+      "correctness": {
+        "MSFT_VIX_correlation": true,
+        "SPY_VIX_correlation": true,
+        "MSFT_SPY_correlation": true
+      },
+      "whole_question_correct": true,
+      "correct_components": 3,
+      "total_components": 3,
+      "status": "completed"
+    },
+    {
+      "id": 662,
+      "label_answers": {
+        "stddev_price_change": "284.61",
+        "median_price_change": "1.31"
+      },
+      "predicted_answers": {},
+      "correctness": {
+        "stddev_price_change": false,
+        "median_price_change": false
+      },
+      "whole_question_correct": false,
+      "correct_components": 0,
+      "total_components": 2,
+      "status": "execution_error"
+    },
+    {
+      "id": 665,
+      "label_answers": {
+        "high_count": "544",
+        "low_proportion": "0.25",
+        "low_count": "544",
+        "medium_proportion": "0.50",
+        "medium_count": "1088",
+        "high_proportion": "0.25"
+      },
+      "predicted_answers": {
+        "high_count": "544",
+        "high_proportion": "0.25",
+        "medium_count": "1088",
+        "medium_proportion": "0.50",
+        "low_count": "544",
+        "low_proportion": "0.25"
+      },
+      "correctness": {
+        "high_count": true,
+        "low_proportion": true,
+        "low_count": true,
+        "medium_proportion": true,
+        "medium_count": true,
+        "high_proportion": true
+      },
+      "whole_question_correct": true,
+      "correct_components": 6,
+      "total_components": 6,
+      "status": "completed"
+    },
+    {
+      "id": 733,
+      "label_answers": {
+        "has_nan_values_in_new_feature": "False",
+        "new_feature_mean": "3.54",
+        "new_feature_std": "0.54"
+      },
+      "predicted_answers": {
+        "has_nan_values_in_new_feature": "False",
+        "new_feature_mean": "3.54",
+        "new_feature_std": "0.54"
+      },
+      "correctness": {
+        "has_nan_values_in_new_feature": true,
+        "new_feature_mean": true,
+        "new_feature_std": true
+      },
+      "whole_question_correct": true,
+      "correct_components": 3,
+      "total_components": 3,
+      "status": "completed"
+    }
+  ],
+  "raw_artifact_directory": "results/hard10/a1-hard10-20261207",
+  "evaluation_note": "Strict original comparisons retained. ID 178 is a formatting failure; ID 572 has inconsistent question format and gold label; ID 662 is a genuine execution failure. No adjusted score replaces 7/10.",
+  "trial_note": "Each question attempted once. All ten predictions and failures retained; no repair or model retries."
+}

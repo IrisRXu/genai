@@ -1,0 +1,7 @@
+InfiAgent/InfiAgent (https://github.com/InfiAgent/InfiAgent)
+Revision: 3d6c4a70198e0a41fadf539f5b43c88b8c1a2d9c
+Upstream declares code Apache-2.0. See LICENSE.
+scoring.py contains extract_format and is_equal verbatim from
+examples/DA-Agent/eval_closed_form.py, with attribution/import wrapper added.
+Full original source preserved in upstream/eval_closed_form.py.
+Source SHA-256: 8c4cbeed80c6c95aca65f72cea3213581629e81894a0fa5a496f22726b6e4501

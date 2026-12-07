@@ -15,10 +15,11 @@ python3 -m unittest discover -s tests -v
 `agents/prompts.py` renders identical benchmark context without labels.
 `core/llm.py` includes the shared `ModelClient` protocol and its concrete
 `VertexModelClient` implementation. `core/sandbox.py` implements `DockerSandbox`
-behind the shared `Sandbox` protocol. Agent runs still deliberately raise
-`NotImplementedError`, and evaluation modules remain unimplemented. Standalone
-checks can call Gemini or run handwritten code in Docker; the complete agent
-pipeline is not yet implemented.
+behind the shared `Sandbox` protocol. `agents/baseline.py` implements A1 through
+these two shared interfaces. A2/A3 and the general evaluation runner remain
+unimplemented; deterministic scoring is implemented in `evaluation/evaluator.py`.
+Standalone checks can call Gemini or run handwritten code in Docker; the A1
+entry point below asks Gemini to generate the code itself.
 
 ## Shared Vertex client
 
@@ -111,14 +112,32 @@ including transitive packages, are pinned in `sandbox-requirements.txt`: pandas
 dependency list into the build context; no project code, CSVs, labels or ADC are
 baked into the image. Host Python and container Python are independent.
 
-Run question 0 using handwritten Python, with **no Gemini call**:
+Run a development case using handwritten Python, with **no Gemini call**:
 
 ```sh
 python -m examples.check_sandbox
 ```
 
-Expected stdout inside the result is `@mean_fare[34.65]`. The command prints the
-actual immutable image ID and serialized `ExecutionResult`. To call from agents:
+The default is question 0 (easy). Select either added case explicitly:
+
+```sh
+python -m examples.check_sandbox --question-id 5
+python -m examples.check_sandbox --question-id 724
+```
+
+Question 5 (medium) constructs `FamilySize` and calculates its correlation with
+fare. Question 724 (hard) filters acceleration outliers with Z-scores, then
+calculates the remaining mean and population standard deviation (`ddof=0`).
+These commands read question metadata and mount only that case's CSV; they do
+not read labels. They are handwritten calculation examples, **not A1 model
+predictions or a scored architecture comparison**. The added CLI cases have not
+been executed or tested as part of this update, at the user's request.
+
+Expected stdout for question 0 is `@mean_fare[34.65]`; question 5 is
+`@correlation_coefficient[0.21]`; question 724 has
+`@mean_acceleration[15.49]` and `@std_acceleration[2.68]` on separate lines.
+Each command prints question ID, upstream level, the actual immutable image ID
+and serialized `ExecutionResult`. To call from agents:
 
 ```python
 from core.sandbox import DockerSandbox
@@ -174,6 +193,90 @@ read-only/non-root controls, blocked external network, fresh runtime state,
 resource limits, output bounds, timeout termination and container cleanup.
 Without opt-in, the 7 integration checks are skipped. Tests assume a dedicated
 run without other concurrently active `genai.sandbox=true` containers.
+
+## Run Baseline A1 with Gemini-generated code
+
+With Docker Desktop running, external ADC available and the sandbox image already
+built, run from the project root:
+
+```sh
+conda activate genai
+python -m examples.run_baseline --question-id 0
+python -m examples.run_baseline --question-id 5
+python -m examples.run_baseline --question-id 724
+```
+
+**Each command makes one real, billable Gemini request**, followed by at most one
+Docker execution. The `check_sandbox` command uses handwritten code; this
+`run_baseline` command does not import those examples or any official labels.
+No reference solution or computed answer is supplied to the model.
+
+The development entry point loads the chosen question, constraints and format,
+then uses `core/dataset_metadata.py` to prepare column names, coarse type guesses,
+row count and the first five raw CSV rows. Type guesses use the standard-library
+CSV parser and are not pandas dtypes. This deterministic metadata helper and the
+existing `render_task` should be reused for A2/A3 so initial context is identical.
+The benchmark/evaluation owner can replace the development loader with the final
+shared loader without changing `BaselineAgent.run(question, files)`.
+
+The model returns exactly one JSON `execute` action. A1 validates it using the
+existing action parser, executes the code once, and accepts stdout only when
+execution succeeds and all required answer fields are present without duplicates
+or truncation. Parsing errors, execution errors, API failures and timeouts are
+recorded without another model call. No answer repair or model reformatting is
+performed. Result syntax checks are independent of the future upstream scoring
+adapter; `status: completed` does **not** mean the answer is correct.
+
+Terminal output shows answer, status, model/execution counts, usage, total agent
+latency, termination reason and the saved artifact path. `scored: false` makes
+explicit that no automatic correctness evaluation has run. Every attempt writes
+a unique, exclusive JSON file in ignored `results/baseline/`, including failures.
+The artifact preserves configuration, source revision, CSV hash, immutable image
+ID (if resolved), exact task packet, system instruction, action schema, raw model
+output, execution observations and ordered trace. Repeating a command makes a
+new attempt and preserves the previous result; never select only the best result
+when reporting experimental accuracy.
+
+The user ran A1 on IDs 5 and 724 successfully. The subsequent hard-10 experiment
+also ran the same A1 implementation, after all 13 baseline/evaluator offline
+checks passed. Optional offline checks (no API or Docker calls):
+
+```sh
+python -m unittest tests.test_baseline tests.test_evaluator -v
+```
+
+## Fixed hard-10 experiment
+
+`experiments/hard10.json` freezes ten new official hard questions and a ten-run
+cap before model execution. The batch uses the same model, prompts, default
+generation configuration, image, metadata and A1 budgets. Every question runs
+once; there is no answer repair, task retry or best-attempt selection. All ten
+completed model calls and execution attempts are retained.
+
+First trial: **7/10** whole-question accuracy under the pinned official comparison
+rules. ID 178 failed composite-value decimal formatting; ID 572 failed because
+the question's `YYYY-MM` format conflicts with its full-date label; ID 662 failed
+at runtime due to an unhandled missing Open/Close row. The model identified the
+correct SPX date internally for ID 572; its strict failure remains in the report.
+The other seven IDs (77, 309, 415, 496, 574, 665, 733) passed all components.
+
+Shareable summary: `reports/baseline_hard10_20261207.json`. Original attempts,
+manifest, summary CSV and detailed component scores are in ignored
+`results/hard10/a1-hard10-20261207/`. Total model usage: 12,981 input / 2,873
+output / 15,854 total tokens; thinking usage was unavailable. No monetary cost
+was estimated. The results are exploratory, not a statistically conclusive study.
+
+To regenerate scoring or resume **only missing** attempts in that directory:
+
+```sh
+python -m examples.run_hard10 --output-dir results/hard10/a1-hard10-20261207
+```
+
+If all ten artifacts exist, this command makes no new model calls. Manifest
+changes are rejected. A different/new output directory starts another ten-call
+trial; it must not be used to replace unsuccessful first-trial predictions.
+Labels are parsed for scoring only after all attempts have been saved. Each
+selected question remains in the denominator, including empty/failed answers.
 
 ## Ownership
 

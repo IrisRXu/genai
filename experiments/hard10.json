@@ -1,0 +1,89 @@
+{
+  "benchmark_revision": "3d6c4a70198e0a41fadf539f5b43c88b8c1a2d9c",
+  "selected_ids": [
+    77,
+    178,
+    309,
+    415,
+    496,
+    572,
+    574,
+    662,
+    665,
+    733
+  ],
+  "architecture": "A1",
+  "trials_per_question": 1,
+  "run_cap": 10,
+  "max_llm_calls_per_question": 1,
+  "max_execution_calls_per_question": 1,
+  "frozen_before_execution": true,
+  "selection_details": [
+    {
+      "id": 77,
+      "file_name": "microsoft.csv",
+      "reason": "Date parsing, monthly aggregation and most-recent tie-breaking."
+    },
+    {
+      "id": 178,
+      "file_name": "titanic.csv",
+      "reason": "Mode imputation, specified binary encoding and min-max scaling."
+    },
+    {
+      "id": 309,
+      "file_name": "titanic.csv",
+      "reason": "SciPy default skewness/kurtosis and within-one-standard-deviation counts."
+    },
+    {
+      "id": 415,
+      "file_name": "titanic_train.csv",
+      "reason": "Subgroup summary statistics and independent-sample t-test."
+    },
+    {
+      "id": 496,
+      "file_name": "percent-bachelors-degrees-women-usa.csv",
+      "reason": "Construct STEM sum, filter years 2000 onward and summarize."
+    },
+    {
+      "id": 572,
+      "file_name": "tr_eikon_eod_data.csv",
+      "reason": "Identify maximum SPX date and previous-row AAPL percentage change."
+    },
+    {
+      "id": 574,
+      "file_name": "tr_eikon_eod_data.csv",
+      "reason": "Missing-value removal, min-max scaling and three Pearson correlations."
+    },
+    {
+      "id": 662,
+      "file_name": "YAHOO-BTC_USD_D.csv",
+      "reason": "Construct price changes and use statistics module median/stdev."
+    },
+    {
+      "id": 665,
+      "file_name": "YAHOO-BTC_USD_D.csv",
+      "reason": "Mean imputation, quartile categories and category counts/proportions."
+    },
+    {
+      "id": 733,
+      "file_name": "gapminder_cleaned.csv",
+      "reason": "Base-10 GDP transformation, NaN flag, mean and standard deviation."
+    }
+  ],
+  "excluded_examples": [
+    {
+      "id": 133,
+      "reason": "Potential ambiguity in all-passenger versus post-deletion median."
+    },
+    {
+      "id": 453,
+      "reason": "Question says remove outliers, constraints say replace outliers."
+    },
+    {
+      "id": 550,
+      "reason": "Explicitly requires sklearn MinMaxScaler, not installed in shared sandbox."
+    }
+  ],
+  "scoring": "Pinned upstream extract_format/is_equal, every selected ID in denominator; no repair, fuzzy matching or LLM judge.",
+  "scope": "Exploratory single-trial development batch; provider generation defaults remain in use."
+}

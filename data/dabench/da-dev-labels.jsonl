@@ -1,1 +1,13 @@
 {"id": 0, "common_answers": [["mean_fare", "34.65"]]}
+{"id": 5, "common_answers": [["correlation_coefficient", "0.21"]]}
+{"id": 724, "common_answers": [["std_acceleration", "2.68"], ["mean_acceleration", "15.49"]]}
+{"id": 77, "common_answers": [["Highest_Monthly_Average_Close_Price", "1, 2018, 88.32"]]}
+{"id": 178, "common_answers": [["sex_encoded_count", "314, 577"], ["fare_after_scaling", "0.00, 1.00, 0.0629"]]}
+{"id": 309, "common_answers": [["fare_kurtosis", "33.20"], ["age_values_within_one_stdev", "516"], ["fare_skewness", "4.78"], ["fare_values_within_one_stdev", "818"], ["age_skewness", "0.39"], ["age_kurtosis", "0.17"]]}
+{"id": 415, "common_answers": [["survived_fare_mean", "40.82"], ["not_survived_fare_std", "32.41"], ["fare_difference_significance", "significant"], ["not_survived_fare_mean", "21.96"], ["survived_fare_std", "71.36"]]}
+{"id": 496, "common_answers": [["range_STEM", "17.7"], ["mean_STEM", "125.11"]]}
+{"id": 572, "common_answers": [["max_SPX_date", "2018-01-26"], ["AAPL_price_percentage_change", "0.23"]]}
+{"id": 574, "common_answers": [["MSFT_VIX_correlation", "-0.43"], ["SPY_VIX_correlation", "-0.58"], ["MSFT_SPY_correlation", "0.94"]]}
+{"id": 662, "common_answers": [["stddev_price_change", "284.61"], ["median_price_change", "1.31"]]}
+{"id": 665, "common_answers": [["high_count", "544"], ["low_proportion", "0.25"], ["low_count", "544"], ["medium_proportion", "0.50"], ["medium_count", "1088"], ["high_proportion", "0.25"]]}
+{"id": 733, "common_answers": [["has_nan_values_in_new_feature", "False"], ["new_feature_mean", "3.54"], ["new_feature_std", "0.54"]]}
