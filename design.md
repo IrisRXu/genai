@@ -241,3 +241,42 @@ those failures. A3 memory validation, dependency/image pins, Dockerfile, provide
 client, sandbox, benchmark assets and evaluation remain implementation tasks.
 `config.json` and the pilot manifest explicitly remain unfrozen. Contract tests
 cover malformed actions, missing usage, failure exports and shared task rendering.
+
+### A2 implemented — December 6, 2026
+
+`agents/react.py` now provides the bounded A2 controller against the existing
+Vertex client and Docker sandbox interfaces. It deep-copies configuration, keeps
+all history/counters local to a run, and supplies a JSON action schema restricted
+to the actions allowed on each turn. The first valid action must execute; the
+last available model call is final-only, as are turns after execution exhaustion.
+Malformed actions and premature final answers consume calls and receive feedback.
+Execution failures/timeouts are recoverable observations. Provider errors terminate
+as `model_error` without retries. If no execution occurs before the final-only
+turn, the controller stops with `budget_exhausted` rather than spending a call on
+an ineligible final answer.
+
+Final-answer validation checks for at least one nonempty benchmark-formatted
+component; required names, values and correctness remain evaluator responsibilities.
+A final answer after an execution failure is allowed (an attempt is required, not
+success); traces preserve that failure independently from completion. Last-turn
+malformed JSON yields `invalid_action`, malformed final formatting yields
+`invalid_answer`, and absence of an allowed final action yields `budget_exhausted`.
+No last-stdout fallback is used. All model-attempt usage, including unknown usage
+on failures, is aggregated; latency covers the full run, and per-call responses,
+bounded execution observations, validation events and termination are traced.
+Estimated cost remains unknown until pricing is integrated.
+
+A2 tests cover error recovery, history/reset, early finals, malformed actions,
+call/execution limits, output bounds, model failures and unknown usage. A3 is still
+unimplemented and explicitly rejects `memory_enabled=True`. No live Gemini A2
+benchmark run was performed during this implementation.
+
+### A2 live smoke-test entry point
+
+`examples/check_react.py --question-id 0` connects the local benchmark question,
+shared renderer, Vertex client and Docker sandbox. `--prepare-only` validates
+CSV metadata preparation without inference. Metadata uses the pinned sandbox
+pandas environment and is saved separately from agent execution accounting.
+Runs save unique result artifacts including input/config/image and full trace;
+labels are never loaded. This helper does not replace the pending scored runner
+or evaluator, and adding it does not imply live A2 validation has passed.

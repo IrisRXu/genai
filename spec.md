@@ -72,3 +72,12 @@ counts are `llm_calls` and `execution_calls`. Client/sandbox protocols and agent
 stubs support parallel development. No live model inference, Docker execution,
 benchmark scoring, or pilot results are implemented by this scaffold; MVP
 acceptance criteria remain open. See README for the standard-library test command.
+
+## A2 implementation update — December 6, 2026
+
+FR4 now has a controller implementation and deterministic tests in
+`tests/test_react.py`. It uses the shared model/sandbox, tracks cumulative usage
+and traces, enforces configured budgets, supports execution-feedback recovery,
+and validates final-answer syntax without consulting labels. A2 has not yet been
+validated on a live Gemini/DABench run. A3, evaluator integration, cost estimation
+and the scored pilot remain outstanding; this does not complete MVP acceptance.
