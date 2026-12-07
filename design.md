@@ -930,3 +930,84 @@ and reserve repair capacity; bind deliverable evidence to a distinct printed
 answer artifact; evaluate frozen revisions on additional unseen tasks. Literal
 answer linkage would strengthen provenance, not prove numerical correctness.
 No agent behavior or budgets changed during this trace review.
+
+### Executed answers, automatic retrieval, and helper memory — December 7, 2026
+
+Implemented three changes following the A3+memory run
+`20261207T062441Z-c50c83fe`. That run loaded all six memory index entries but made
+no search/fetch calls. Task 1753 exhausted execution capacity on a percentage
+parser error; 1871 submitted an answer without executing a fee-difference
+calculation. These are development diagnostics, not held-out effectiveness claims.
+
+**Executed final-result contract (`dabstep-evidence-v1`).** DABstep A2/A3 now
+require the latest successful, nontruncated execution stdout to contain exactly
+one `DABSTEP_RESULT: {"answer": "..."}` line. The result has exactly one string
+field; duplicate JSON fields, extra lines/fields, missing envelopes and final
+answer mismatches are rejected. An explicitly marked empty string remains valid.
+The submitted benchmark answer is the inner native string, never the envelope;
+scoring is unchanged. Failures produce feedback within the original budgets.
+A1 retains its one-shot native stdout contract. Planner-v2 quote checks remain,
+but cannot bypass this final gate. This enforces provenance, not whether code
+actually implements the correct analysis or avoids printing a guessed literal.
+The controller accepts an explicit evidence validator; the DABstep runner binds
+it for both A2 and A3. `dabstep-react-v3` documents the new output protocol.
+
+**Automatic retrieval (`lexical-prefetch-v2`).** Before the first model call,
+rank records by deterministic lexical overlap of the question/guidelines with
+record tags/descriptions. Exclude the shared source-context section from the
+query. Inject up to three complete records within 16,000 compact UTF-8 JSON
+bytes, in addition to the index. Keep optional search/fetch, with their existing
+call costs. Prefetch consumes no model call but its contents count as input
+context on subsequent calls. Trace the query, selected records and omission
+count; apply category filters before ranking/loading and preserve per-task reset.
+`--no-memory-prefetch` disables this new channel for a controlled comparison.
+Manifests include retrieval policy, enabled state and bounds, preventing resume
+across changed conditions. Record storage remains memory-v1 compatible.
+
+**Tested procedural memory (`dabstep-procedural-seed-v2`).** The source-only
+builder now adds `helper.range-predicates` to the six manual-backed rules. The
+reviewed source in `memory_assets/range_predicates.py` handles numeric comparison,
+percent bounds on both sides of intervals, k/m scales, capture-delay categories,
+and null rule wildcards. Actual fraud inputs are fractional ratios. Hyphen
+intervals require explicit endpoint-inclusivity arguments; literal immediate/manual
+categories are not converted to invented numeric days. Invalid syntax, empty-list
+rules and nonfinite actual numeric values fail explicitly. The helper does not
+choose complete matching/aggregation semantics or settle ambiguous business rules.
+
+Before publication, append `memory_assets/range_checks.py` to the helper source
+and execute 41 boundary, scale, literal-category and invalid-input checks in the
+existing isolated Docker sandbox, with no task data mounts. A failed check blocks
+publication. Record source/check hashes and the resolved image ID in the snapshot.
+`--rules-only` preserves a no-Docker rule-only build; `--sandbox-image` permits an
+explicit image override recorded by resolved ID. Runtime helpers are still copied
+into self-contained scripts; no host execution or automatic module mount is added.
+The builder reads no question labels or evaluation traces and makes no LLM calls.
+
+Keep these interventions distinct in experiments: use the new common evidence
+contract for every A2/A3 control, switch prefetch independently, and ablate helper
+access on the same frozen snapshot. Previously scored runs must remain separate.
+No paid benchmark evaluation was launched as part of this implementation.
+
+## Demo experiment of December 7
+
+A1 runs one Python program. A2 uses ReAct. A4 adds one dedicated planning call. A5 extends A4 with an independent semantic verifier. The same frozen snapshot can supply reference records to the planner, coder and verifier. Prefetch, search and fetch expose text, including helper source. The sandbox does not import the helpers automatically.
+
+```mermaid
+flowchart LR
+    Q[Question and documentation] --> P[Planner]
+    P --> C[Coder]
+    C --> S[Python sandbox]
+    S --> C
+    C --> E[Evidence validation]
+    E --> V[Independent verifier]
+    V --> R{Accept or revise}
+    R -->|Accept| F[Native answer]
+    R -->|Revise once| C
+    M[Frozen memory] --> P
+    M --> C
+    M --> V
+```
+
+The verifier reviews the first supported candidate and names a concrete check when requesting revision. The router only accepts a repair backed by a new execution. A repaired answer receives the deterministic evidence check, without another semantic review. All roles share six model calls and five executions. Exhausting the repair budget leaves the task unresolved. Compare A5 + memory with A4 + memory to measure the effect of adding review under that same cap.
+
+The five primary conditions are A1, A2, A2 + memory, A4 and A4 + memory. The public development set supplies immediate scores. The frozen 30-task pilot measures operations and cost. A full submission combines those 30 IDs with the complementary 420. Report official scores only after the hosted evaluator returns them.

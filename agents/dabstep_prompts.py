@@ -22,8 +22,8 @@ The Python code must solve the task end-to-end and print only the final native
 answer to stdout. Do not print previews or debugging messages. No repair call.
 """
 
-# Prompt-only revision; controller budgets and native validation are unchanged.
-REACT_PROMPT_VERSION = 'dabstep-react-v2'
+# Native final answers now require an explicit executed result envelope.
+REACT_PROMPT_VERSION = 'dabstep-react-v4'
 
 REACT = COMMON + """
 Return exactly {"action":"execute","code":"<Python code>"} or
@@ -66,9 +66,17 @@ successful calculation against the requested filters, units, business rules and
 answer formatting. If evidence exposes a mistake and execution budget remains,
 revise and rerun it.
 
-Before final, a successful execution must print the complete native answer in the
-required format. The answer-producing script should print only that answer to
-stdout; put diagnostics in stderr. Copy the executed answer exactly into final,
+Before final, the latest successful execution must print exactly one result line
+to stdout, using this Python pattern (import json first):
+print('DABSTEP_RESULT: ' + json.dumps({'answer': formatted_answer}))
+formatted_answer must be a string containing the complete native answer in the
+required format, including an explicit empty string when the task calls for it.
+Omit the marker in diagnostic scripts. The controller rejects direct hardcoded
+result lines. For an empty or Not Applicable result, compute whether the data
+supports that outcome first. Put diagnostics in stderr. The controller rejects missing, duplicate, truncated,
+malformed or mismatching result envelopes. Copy only the answer string into final,
+not the DABSTEP_RESULT prefix or JSON. This execution envelope does not change the
+native answer format sent to the evaluator. Copy the executed answer exactly,
 without recomputing or guessing values in the model response. Successful schema
 inspection alone does not support a numerical answer. Never use 'Not Applicable'
 or an empty answer merely because computation failed; use those only when the

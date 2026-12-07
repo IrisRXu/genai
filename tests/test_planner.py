@@ -6,6 +6,7 @@ from unittest.mock import Mock
 from agents.planner import Planner
 from agents.react import ReactAgent, action_schema
 from agents import dabstep_prompts
+from agents.dabstep_verification import verify_evidence, POLICY_VERSION
 from core.schemas import ExecutionResult, ModelResponse, TokenUsage
 
 
@@ -113,6 +114,7 @@ class PlannerLoopTests(unittest.TestCase):
         config = {'react': {'max_llm_calls': calls, 'max_execution_calls': 5},
                   'execution_timeout_seconds': 30, 'generation_settings': {}}
         kwargs = dict(system_instruction=dabstep_prompts.REACT,
+                      evidence_validator=verify_evidence, verification_policy=POLICY_VERSION,
                       final_validator=dabstep_prompts.validate_final, allow_empty_final=True) if native else {}
         agent = ReactAgent(llm, sandbox, config, planning_enabled=True, **kwargs)
         return agent, llm, sandbox
@@ -157,7 +159,7 @@ class PlannerLoopTests(unittest.TestCase):
         agent, llm, _ = self.run_agent([
             message('execute', plan(), 'print(1)'), message('final', plan('done', [1]), '1'),
             message('execute', plan(), 'print(1)'), message('final', plan('done', [1]), '1')],
-            [ExecutionResult(stdout='1', exit_code=0)] * 2, native=True)
+            [ExecutionResult(stdout='DABSTEP_RESULT: {"answer":"1"}', exit_code=0)] * 2, native=True)
         self.assertEqual(agent.run('FIRST_TASK', []).answer, '1')
         self.assertEqual(agent.run('SECOND_TASK', []).answer, '1')
         self.assertNotIn('FIRST_TASK', str(llm.generate.call_args_list[2]))

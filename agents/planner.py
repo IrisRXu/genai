@@ -1,11 +1,11 @@
 """Bounded task-local plan state for A3; validates provenance, not correctness."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 import re
 
 from core.schemas import PlanState, PlanStep, parse_action
 
-PLANNER_VERSION = 'planner-v2'
+PLANNER_VERSION = 'planner-v3'
 MAX_STEPS = 8
 MAX_CHARACTERS = 4000
 
@@ -69,6 +69,10 @@ PLAN_SCHEMA = {
 }
 
 
+class PlanEvidenceError(ValueError):
+    """A plan update made an unsupported completion claim."""
+
+
 class Planner:
     def __init__(self):
         self.state: PlanState | None = None
@@ -87,15 +91,24 @@ class Planner:
             variant['required'].append('plan')
         return base
 
-    def parse(self, text, successful_executions: dict[int, dict], *, allow_empty_answer=False):
+    def parse(self, text, successful_executions: dict[int, dict], *, allow_empty_answer=False, allow_repair=False):
         value = json.loads(text)
         if not isinstance(value, dict) or 'plan' not in value:
             raise ValueError('A3 requires a plan with every action')
         raw = value.pop('plan')
         action = parse_action(json.dumps(value), allow_empty_answer=allow_empty_answer)
         # Validate transactionally: invalid snapshots must not mutate prior state.
-        state = self.validate(raw, successful_executions)
-        return action, state
+        try:
+            state = self.validate(raw, successful_executions)
+        except PlanEvidenceError as exc:
+            if not allow_repair or action.action != 'execute' or self.state is None:
+                raise
+            # Keep the validated plan structure and reopen its steps for repair.
+            steps = [replace(step, status='pending', evidence=[], evidence_quote='')
+                     for step in self.state.steps]
+            state = PlanState(steps, 'Reopened steps while repairing the failed execution.')
+            return action, state, str(exc)
+        return (action, state, None) if allow_repair else (action, state)
 
     def validate(self, raw, successful):
         if not isinstance(raw, dict) or set(raw) != {'steps', 'revision_reason'}:
@@ -127,14 +140,14 @@ class Planner:
             if not isinstance(deps, list) or any(not isinstance(d, str) for d in deps) or len(deps) != len(set(deps)):
                 raise ValueError('Dependencies must be unique step IDs')
             if not isinstance(refs, list) or any(type(r) is not int or r not in successful for r in refs):
-                raise ValueError('Evidence must reference preceding successful executions')
+                raise PlanEvidenceError('Evidence must reference preceding successful executions')
             if len(refs) != len(set(refs)) or (row['status'] == 'done' and not refs):
-                raise ValueError('Done steps need nonempty unique execution evidence')
+                raise PlanEvidenceError('Done steps need nonempty unique execution evidence')
             quote = row['evidence_quote'].strip()
             if row['status'] == 'done':
                 if not quote or not any(quote in successful[r].get(stream, '')
                                         for r in refs for stream in ('stdout', 'stderr')):
-                    raise ValueError('Done step needs an exact evidence quote from a cited successful execution')
+                    raise PlanEvidenceError('Done step needs an exact evidence quote from a cited successful execution')
             elif quote:
                 raise ValueError('Pending/blocked steps must not claim completion evidence quotes')
             if self.state is None and (row['status'] != 'pending' or refs):
@@ -157,7 +170,7 @@ class Planner:
             for dep in by_id[key].depends_on:
                 visit(dep)
                 if by_id[key].status == 'done' and by_id[dep].status != 'done':
-                    raise ValueError('Completed step has unfinished dependencies')
+                    raise PlanEvidenceError('Completed step has unfinished dependencies')
             visiting.remove(key)
             visited.add(key)
         for key in by_id:

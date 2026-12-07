@@ -114,6 +114,29 @@ class SnapshotTests(MemoryFixture):
             with self.assertRaises(ValueError):
                 store.search(query)
 
+    def test_prefetch_uses_question_not_full_manual_and_honors_ablations(self):
+        rule = record()
+        helper = record('helper.range', 'helper', 'TESTED_HELPER_SOURCE')
+        path = self.publish([rule, helper])
+        store = MemoryStore(path, expected_sources=SOURCES, allowed_kinds=['rule'])
+        query, result = store.prefetch('Question:\nUnrelated topic\n\nAvailable read-only files and metadata:\nrange capture_delay')
+        self.assertNotIn('capture_delay', query)
+        self.assertEqual(result['records'], [])
+        _, result = store.prefetch('Question:\nCompare capture delays against ranges')
+        self.assertEqual([r['id'] for r in result['records']], ['rule.range'])
+        self.assertIn('body', result['records'][0])
+        self.assertNotIn('TESTED_HELPER_SOURCE', json.dumps(result))
+        disabled = MemoryStore(path, expected_sources=SOURCES, auto_retrieve=False)
+        self.assertEqual(disabled.prefetch('range')[1]['records'], [])
+
+    def test_prefetch_has_independent_record_and_byte_bounds(self):
+        rows = [record('rule.a'), record('rule.b'), record('rule.c')]
+        store = MemoryStore(self.publish(rows), expected_sources=SOURCES, auto_limit=2, auto_bytes=1000)
+        _, result = store.prefetch('range')
+        self.assertLessEqual(len(result['records']), 2)
+        self.assertLessEqual(len(encoded(result)), 1000)
+        self.assertEqual(result, store.prefetch('range')[1])
+
 
 class MemoryLoopTests(MemoryFixture):
     def agent(self, responses, *, planning=False, calls=6, store=None):
@@ -136,7 +159,7 @@ class MemoryLoopTests(MemoryFixture):
         self.assertEqual(len(sandbox.requests), 1)
         self.assertIn(record()['body'], str(model.requests[2]))
         self.assertEqual([e.data['operation'] for e in result.trace if e.kind == 'memory'],
-                         ['index', 'memory_search', 'memory_fetch'])
+                         ['index', 'prefetch', 'memory_search', 'memory_fetch'])
 
     def test_retrieval_composes_with_planner_and_is_not_execution_evidence(self):
         agent, model, _ = self.agent([
@@ -189,6 +212,14 @@ class MemoryLoopTests(MemoryFixture):
         with self.assertRaises(ValueError):
             ReactAgent(model, sandbox, config, memory_store=MemoryStore(self.publish(), expected_sources=SOURCES))
 
+    def test_prefetch_delivers_full_body_without_a_model_lookup(self):
+        agent, model, _ = self.agent([execute(), final()])
+        result = agent.run('Compare capture_delay ranges', [])
+        self.assertEqual(result.llm_calls, 2)
+        self.assertIn(record()['body'], str(model.requests[0][0]))
+        self.assertEqual([e.data['operation'] for e in result.trace if e.kind == 'memory'],
+                         ['index', 'prefetch'])
+
 
 class SeedTests(unittest.TestCase):
     def test_extracts_only_supported_quotes_and_preserves_ambiguity(self):
@@ -199,7 +230,7 @@ class SeedTests(unittest.TestCase):
         self.assertEqual(len(rows), 6)
         self.assertTrue(all(r['development_ids'] == [] for r in rows))
         null_rule = next(r for r in rows if r['id'] == 'rule.null-wildcard')
-        self.assertIn('does not explicitly', null_rule['body'])
+        self.assertIn('discussions/2', null_rule['body'])
         with self.assertRaises(ValueError):
             seed_records('Unrecognized source version', sha256(b'unknown'))
 

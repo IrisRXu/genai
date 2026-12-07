@@ -10,6 +10,7 @@ from unittest.mock import Mock
 from agents.baseline import BaselineAgent, _validate_stdout
 from agents.react import ReactAgent
 from agents import dabstep_prompts
+from agents.dabstep_verification import verify_evidence, POLICY_VERSION
 from core.sandbox import DockerSandbox
 from core.schemas import ExecutionResult, ModelResponse, parse_action
 from evaluation.dabstep_dataset import ROOT as DATA, load_tasks, prepare_context, render_task
@@ -40,9 +41,11 @@ class DABStepTests(unittest.TestCase):
             {'action': 'execute', 'code': 'bad()'}, {'action': 'execute', 'code': 'print("E:13.57")'},
             {'action': 'final', 'answer': 'E:13.57'},
         )]
-        sandbox.execute.side_effect = [ExecutionResult(exit_code=1, stderr='NameError'), ExecutionResult(exit_code=0, stdout='E:13.57')]
+        sandbox.execute.side_effect = [ExecutionResult(exit_code=1, stderr='NameError'),
+            ExecutionResult(exit_code=0, stdout='DABSTEP_RESULT: {"answer":"E:13.57"}')]
         result = ReactAgent(llm, sandbox, self.config, system_instruction=dabstep_prompts.REACT,
-                            final_validator=dabstep_prompts.validate_final, allow_empty_final=True).run('task', [])
+                            final_validator=dabstep_prompts.validate_final, allow_empty_final=True,
+                            evidence_validator=verify_evidence, verification_policy=POLICY_VERSION).run('task', [])
         self.assertEqual((result.status, result.answer), ('completed', 'E:13.57'))
         self.assertEqual((result.llm_calls, result.execution_calls), (3, 2))
         self.assertIn('NameError', str(llm.generate.call_args_list[1]))
@@ -56,9 +59,10 @@ class DABStepTests(unittest.TestCase):
             parse_action('{"action":"execute","code":""}', allow_empty_answer=True)
         llm, sandbox = Mock(), Mock()
         llm.generate.side_effect = [ModelResponse(text='{"action":"execute","code":"pass"}'), ModelResponse(text=text)]
-        sandbox.execute.return_value = ExecutionResult(exit_code=0)
+        sandbox.execute.return_value = ExecutionResult(exit_code=0, stdout='DABSTEP_RESULT: {"answer":""}')
         result = ReactAgent(llm, sandbox, self.config, final_validator=dabstep_prompts.validate_final,
-                            allow_empty_final=True).run('empty-list task', [])
+                            allow_empty_final=True, evidence_validator=verify_evidence,
+                            verification_policy=POLICY_VERSION).run('empty-list task', [])
         self.assertEqual((result.status, result.answer), ('completed', ''))
 
     def test_period_regression_for_dabench_529(self):

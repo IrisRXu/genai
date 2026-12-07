@@ -567,7 +567,7 @@ uv run python -m examples.run_dabstep --architecture A3
 New manifests record planner-v2. Retain planner-v1 runs separately; changed
 contracts and prompts prevent resuming them with this implementation.
 
-## Persistent memory v1
+## Persistent memory and executed-answer checks
 
 A2 and A3 can read the same frozen, content-addressed memory snapshot. Memory
 does not change the planner or grant extra model/execution calls. Each
@@ -575,8 +575,10 @@ does not change the planner or grant extra model/execution calls. Each
 are reference material, never execution evidence. The final-only turn disallows
 retrieval. All runs retain the original source files and manual.
 
-Build a source-only seed (six manual-backed rules, no model/Docker calls or task
-answers), then copy its printed snapshot path into the commands below:
+Build a source-only seed (six manual-backed rules and one range-helper library).
+The builder runs 56 helper checks in the existing Docker sandbox before publishing;
+it reads no task answers and makes no model calls. Copy its printed snapshot path
+into the commands below:
 
 ```sh
 uv run python -m scripts.build_dabstep_memory
@@ -587,6 +589,10 @@ uv run python -m examples.run_dabstep --architecture A3 --memory-snapshot /path/
 uv run python -m examples.run_dabstep --architecture A2 --memory-snapshot /path/printed/by/builder
 # Runtime category selection for a richer snapshot:
 uv run python -m examples.run_dabstep --architecture A3 --memory-snapshot /path/printed/by/builder --memory-kinds rule helper
+# Disable automatic retrieval while retaining optional search/fetch:
+uv run python -m examples.run_dabstep --architecture A3 --memory-snapshot /path/printed/by/builder --no-memory-prefetch
+# Rule-only build when Docker is unavailable (does not include a helper):
+uv run python -m scripts.build_dabstep_memory --rules-only
 ```
 
 Omit `--memory-snapshot` for the memory-disabled control. A1 remains unchanged
@@ -596,24 +602,63 @@ retrieval bounds, and explicit `A2+memory`/`A3+memory` condition names. Snapshot
 source hashes must match the current context; changed snapshot/category settings
 prevent resuming a previous condition. No Hard10 CLI memory option is added yet.
 
-The initial implementation stores records together in `records.json` alongside
+The implementation stores records together in `records.json` alongside
 `manifest.json`, under ignored `memory/snapshots/<hash>/`. The store verifies
 checksums and loads an isolated copy. Index/search/fetch enforce category filters;
 whole records that exceed response bounds are omitted, with an omission count,
 not truncated. Defaults are 6,000 index bytes, 16,000 response bytes, five search
-results, and three fetched IDs. These are compact UTF-8 JSON byte bounds, not
+results, and three fetched IDs. At task start, deterministic lexical retrieval
+also injects up to three full records within 16,000 bytes. It ranks on the question
+and guidelines, excluding the full shared manual; category filters apply here too.
+This uses no model call, but injected content counts toward provider input tokens.
+The selected IDs and omitted-record counts are traced under `prefetch`.
+These are compact UTF-8 JSON byte bounds, not
 token counts; provider usage remains the source of token accounting.
 
-The seed contains hand-authored interpretations with exact source quotations and
-explicit limitations. It does not claim empty lists mean null, resolve every
-range endpoint, or provide learned episodes, lessons, or tested helper functions.
-The store supports those categories, but semantic validation and helper sandbox
-tests remain the publisher's responsibility. `publish_snapshot` validates
+The seed cites the Adyen maintainer clarification for treating null and empty
+fee-rule lists as unrestricted. Range endpoints still require an explicit choice.
+The tested helper
+implements numeric comparisons, percent/volume ranges and capture-delay categories.
+Actual fraud ratios use fractions (0.075 for 7.5%); k/m/% bounds are scaled
+explicitly. Hyphen ranges require an explicit inclusive/exclusive endpoint choice.
+Numeric predicates reject unknown syntax, nonfinite actual values, and empty
+list inputs. The list predicate handles account type, MCC, and ACI separately. This is a predicate library, not a complete
+fee-matching or aggregation implementation. `publish_snapshot` validates
 structure, provenance, dependencies and approved development IDs; it is not a
 semantic judge. Automatic trace learning/consolidation is not implemented.
 
 No generated helper is executed on the host or automatically mounted. Approved
-helper source in a future snapshot can be fetched into a self-contained sandbox
+helper source is injected or fetched for copying into a self-contained sandbox
 script. Removing a category disables its retrieval, not knowledge already
 represented in retained records. See the memory section of `design.md` for the
 construction-source versus runtime-retrieval ablation distinction.
+
+The builder records helper/check source hashes and the resolved Docker image ID.
+If needed, `--sandbox-image <image-id>` explicitly selects the existing sandbox
+image for validation; no image substitution occurs silently. A failing check
+prevents publication. Rebuild the snapshot to obtain helper records; the old
+six-rule snapshot remains usable but does not gain a helper automatically.
+
+### DABstep evidence v1 and ReAct prompt v3
+
+A2/A3 now require the latest successful execution to print exactly one marked
+result line to stdout. Diagnostics belong in stderr. Example generated Python:
+
+```python
+import json
+formatted_answer = str(computed_value)  # Use the question's requested formatting.
+print('DABSTEP_RESULT: ' + json.dumps({'answer': formatted_answer}))
+```
+
+The model's `final.answer` must exactly equal the string inside the envelope.
+Only that native string reaches the unchanged scorer. Missing/duplicate/malformed
+envelopes, truncated stdout, and mismatches produce feedback within the original
+budget. An explicit `{"answer": ""}` supports legitimate empty answers; empty
+stdout or `Loaded successfully` does not. A1's one-shot stdout contract is unchanged.
+These checks establish execution provenance, not analytical correctness: code
+can still compute or print a wrong answer. Planner quotes alone are insufficient.
+
+New runs record `dabstep-evidence-v1`, `dabstep-react-v3`, and
+`lexical-prefetch-v2` behavior through version fields, prompts and harness hashes.
+Start fresh output directories. The evidence check applies equally with and
+without memory; rerun controls when measuring memory or prefetch benefits.

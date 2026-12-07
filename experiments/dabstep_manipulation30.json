@@ -1,0 +1,247 @@
+{
+  "split": "default",
+  "revision": "a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab",
+  "source_sha256": "d776385abe09ff89ed3263bd47c90fa0f060680c0d2ef04a83485fa4b6f2512c",
+  "seed": 20261207,
+  "method": "Sort each eligible pool by integer task ID, then sample Easy before Hard with Python random.Random(seed). Include filtering, aggregation, joins and rule-based simulations. Exclude dev IDs and Easy schema or manual lookups.",
+  "excluded_dev_ids": [
+    "1273",
+    "1305",
+    "1464",
+    "1681",
+    "1753",
+    "1871",
+    "2697",
+    "49",
+    "5",
+    "70"
+  ],
+  "excluded_lookup_ids": [
+    "14",
+    "62",
+    "63",
+    "64",
+    "65",
+    "66",
+    "67",
+    "68"
+  ],
+  "eligible_counts": {
+    "easy": 61,
+    "hard": 375
+  },
+  "task_ids": [
+    "11",
+    "54",
+    "8",
+    "47",
+    "72",
+    "60",
+    "44",
+    "24",
+    "22",
+    "56",
+    "1331",
+    "842",
+    "1312",
+    "2564",
+    "2556",
+    "1709",
+    "2619",
+    "1449",
+    "2522",
+    "2589",
+    "1512",
+    "402",
+    "2699",
+    "1489",
+    "1791",
+    "1840",
+    "1438",
+    "1502",
+    "1494",
+    "1518"
+  ],
+  "tasks": [
+    {
+      "task_id": "11",
+      "question": "What is the highest transaction amount (in EUR) recorded?",
+      "guidelines": "Answer must be the exact number. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "54",
+      "question": "Which merchant had the highest total transaction amount volume?",
+      "guidelines": "Answer must be just the name of the merchant. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "8",
+      "question": "What is the most common shopper interaction type?",
+      "guidelines": "Answer must be just the name of the shopper interaction. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "47",
+      "question": "What percentage of high-value transactions (above the 90th percentile of amount) are made by repeat customers?",
+      "guidelines": "Answer must be just a number rounded to 3 decimal places. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "72",
+      "question": "What is the unique set of merchants in the dataset?",
+      "guidelines": "Answer must be a comma separated list of the merchant names. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "60",
+      "question": "Across these segments: merchant, issuer country, card_scheme, and shopper interaction, which segment has the worst fraud rate, that we should target for support?",
+      "guidelines": "Answer must be a comma separated list with this format: '[merchant], [issuer_country], [card_scheme], [shopper_interaction]'. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "44",
+      "question": "What percentage of shoppers are repeat customers (based on email addresses)?",
+      "guidelines": "Answer must be just a number rounded to 6 decimals. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "24",
+      "question": "Which device type is most commonly used in fraudulent transactions?",
+      "guidelines": "Answer must be just the name of the device category. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "22",
+      "question": "Is there a strong correlation (>0.5) between transaction amount and fraudulent disputes?",
+      "guidelines": "Answer must be just either yes or no. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "56",
+      "question": "How many transactions were conducted on iOS devices?",
+      "guidelines": "Answer must be just a number. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'.",
+      "level": "easy"
+    },
+    {
+      "task_id": "1331",
+      "question": "For account type H and the MCC description: Eating Places and Restaurants, what would be the average fee that the card scheme SwiftCharge would charge for a transaction value of 1234 EUR? Provide the answer in EUR and 6 decimals",
+      "guidelines": "Answer must be just a number expressed in EUR rounded to 6 decimals. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "842",
+      "question": "What is the average transaction value grouped by acquirer_country for Crossfit_Hanna's TransactPlus transactions between November and December 2023?",
+      "guidelines": "Present your results broken down by grouping and sorted in ascending order. The final answer should be a list of this format: [grouping_i: amount_i, ]. When grouping by country use the country_code. The elements of the list are sorted in ascending order by the amount. All amounts should be rounded to 2 decimal places.. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1312",
+      "question": "For account type H and the MCC description: Eating Places and Restaurants, what would be the average fee that the card scheme TransactPlus would charge for a transaction value of 50 EUR? Provide the answer in EUR and 6 decimals",
+      "guidelines": "Answer must be just a number expressed in EUR rounded to 6 decimals. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "2564",
+      "question": "During 2023, imagine if the Fee with ID 384 was only applied to account type O, which merchants would have been affected by this change?",
+      "guidelines": "Answer must be a list of values in comma separated list, eg: A, B, C. If the answer is an empty list, reply with an empty string. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "2556",
+      "question": "During 2023, imagine if the Fee with ID 64 was only applied to account type F, which merchants would have been affected by this change?",
+      "guidelines": "Answer must be a list of values in comma separated list, eg: A, B, C. If the answer is an empty list, reply with an empty string. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1709",
+      "question": "For the 300th of the year 2023, what are the Fee IDs applicable to Rafa_AI?",
+      "guidelines": "Answer must be a list of values in comma separated list, eg: A, B, C. If the answer is an empty list, reply with an empty string. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "2619",
+      "question": "Looking at the month of May, to which card scheme should the merchant Crossfit_Hanna steer traffic in order to pay the maximum fees?",
+      "guidelines": "Answer must be just the selected card scheme and the associated cost rounded to 2 decimals in this format: {card_scheme}:{fee}. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1449",
+      "question": "For a credit transaction of 10 euros on SwiftCharge, what would be the most expensive Authorization Characteristics Indicator (ACI)? In the case of a draw between multiple ACIs, return the ACI with the lowest alphabetical order. Provide the response in a list even if there is only one value.",
+      "guidelines": "Answer must be just one letter. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "2522",
+      "question": "In 2023, which merchants were affected by the Fee with ID 10?",
+      "guidelines": "Answer must be a list of values in comma separated list, eg: A, B, C. If the answer is an empty list, reply with an empty string. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "2589",
+      "question": "Looking at the month of February, to which card scheme should the merchant Crossfit_Hanna steer traffic in order to pay the maximum fees?",
+      "guidelines": "Answer must be just the selected card scheme and the associated cost rounded to 2 decimals in this format: {card_scheme}:{fee}. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1512",
+      "question": "In the average scenario, which card scheme would provide the most expensive fee for a transaction value of 500 EUR?",
+      "guidelines": "Answer must be just the name of the card scheme. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "402",
+      "question": "What is the average transaction value grouped by issuing_country for Golfclub_Baron_Friso's SwiftCharge transactions between November and December 2023?",
+      "guidelines": "Present your results broken down by grouping and sorted in ascending order. The final answer should be a list of this format: [grouping_i: amount_i, ]. When grouping by country use the country_code. The elements of the list are sorted in ascending order by the amount. All amounts should be rounded to 2 decimal places.. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "2699",
+      "question": "For Golfclub_Baron_Friso in January, if we were to move the fraudulent transactions towards a different Authorization Characteristics Indicator (ACI) by incentivizing users to use a different interaction, what would be the preferred choice considering the lowest possible fees?",
+      "guidelines": "Answer must be just the selected ACI to incentive and the associated cost rounded to 2 decimals in this format: {card_scheme}:{fee}. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1489",
+      "question": "What is the fee ID or IDs that apply to account_type = F and aci = F?",
+      "guidelines": "Answer must be a list of values in comma separated list, eg: A, B, C. If the answer is an empty list, reply with an empty string. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1791",
+      "question": "What were the applicable Fee IDs for Martinis_Fine_Steakhouse in May 2023?",
+      "guidelines": "Answer must be a list of values in comma separated list, eg: A, B, C. If the answer is an empty list, reply with an empty string. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1840",
+      "question": "What are the total fees (in euros) that Golfclub_Baron_Friso paid in June 2023?",
+      "guidelines": "Answer must be just a number rounded to 2 decimals. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1438",
+      "question": "What is the most expensive MCC for a transaction of 500 euros, in general? If there are many MCCs with the same value, list all of them. Provide a list as an output even if it is one element.",
+      "guidelines": "Answer must be a list of values in comma separated list, eg: A, B, C. If the answer is an empty list, reply with an empty string. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1502",
+      "question": "What is the fee ID or IDs that apply to account_type = O and aci = E?",
+      "guidelines": "Answer must be a list of values in comma separated list, eg: A, B, C. If the answer is an empty list, reply with an empty string. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1494",
+      "question": "What is the fee ID or IDs that apply to account_type = S and aci = D?",
+      "guidelines": "Answer must be a list of values in comma separated list, eg: A, B, C. If the answer is an empty list, reply with an empty string. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    },
+    {
+      "task_id": "1518",
+      "question": "In the average scenario, which card scheme would provide the most expensive fee for a transaction value of 1234 EUR?",
+      "guidelines": "Answer must be just the name of the card scheme. If a question does not have a relevant or applicable answer for the task, please respond with 'Not Applicable'",
+      "level": "hard"
+    }
+  ]
+}

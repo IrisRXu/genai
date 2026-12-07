@@ -39,7 +39,7 @@ class MemoryRunnerTests(unittest.TestCase):
                 action('memory_fetch', ids=['rule.range']), execute('print(1)'), final('1')]))
             client.__exit__ = Mock(return_value=False)
             sandbox = Mock()
-            sandbox.execute.return_value = ExecutionResult(stdout='1', exit_code=0)
+            sandbox.execute.return_value = ExecutionResult(stdout='DABSTEP_RESULT: {"answer":"1"}', exit_code=0)
             with (patch.object(run_dabstep, 'DATA', root),
                   patch.object(run_dabstep, 'load_tasks', return_value={'x': DABStepTask('x', 'Question', '', 'hard')}),
                   patch.object(run_dabstep, 'prepare_context', return_value=([str(manual)], 'source context', manifest)),
@@ -53,12 +53,17 @@ class MemoryRunnerTests(unittest.TestCase):
                 self.assertEqual(report['summary']['A2']['correct'], 1)
                 self.assertEqual(report['summary']['A2']['model_calls'], 3)
                 frozen = json.loads((output / 'run_manifest.json').read_text())
+                self.assertEqual(frozen['evidence_policy'], 'dabstep-evidence-v3')
+                self.assertTrue(frozen['memory']['auto_retrieve'])
                 self.assertEqual(frozen['memory']['snapshot_id'], snapshot.name)
                 self.assertIn('agents/memory.py', frozen['harness_sha256'])
                 factory.reset_mock()
                 run_dabstep.main()
                 factory.assert_not_called()
                 with patch('sys.argv', args + ['--memory-kinds', 'rule']):
+                    with self.assertRaisesRegex(ValueError, 'Manifest changed'):
+                        run_dabstep.main()
+                with patch('sys.argv', args + ['--no-memory-prefetch']):
                     with self.assertRaisesRegex(ValueError, 'Manifest changed'):
                         run_dabstep.main()
                 factory.assert_not_called()
