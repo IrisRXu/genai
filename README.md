@@ -16,8 +16,9 @@ python3 -m unittest discover -s tests -v
 `core/llm.py` includes the shared `ModelClient` protocol and its concrete
 `VertexModelClient` implementation. `core/sandbox.py` implements `DockerSandbox`
 behind the shared `Sandbox` protocol. `agents/baseline.py` implements A1 through
-these two shared interfaces. A2/A3 and the general evaluation runner remain
-unimplemented; deterministic scoring is implemented in `evaluation/evaluator.py`.
+these two shared interfaces. The teammate's A2 ReAct implementation is also
+integrated; A3 and the general evaluation runner remain unimplemented.
+Deterministic scoring is implemented in `evaluation/evaluator.py`.
 Standalone checks can call Gemini or run handwritten code in Docker; the A1
 entry point below asks Gemini to generate the code itself.
 
@@ -266,17 +267,26 @@ manifest, summary CSV and detailed component scores are in ignored
 output / 15,854 total tokens; thinking usage was unavailable. No monetary cost
 was estimated. The results are exploratory, not a statistically conclusive study.
 
-To regenerate scoring or resume **only missing** attempts in that directory:
+With the original unchanged code/configuration, regenerate scoring or resume
+**only missing** attempts in that directory:
 
 ```sh
 python -m examples.run_hard10 --output-dir results/hard10/a1-hard10-20261207
 ```
 
-If all ten artifacts exist, this command makes no new model calls. Manifest
-changes are rejected. A different/new output directory starts another ten-call
+If all ten artifacts exist and the manifest still matches, this command makes
+no new model calls. Manifest changes are rejected, even for complete runs.
+The later A2 merge appended its prompt to `agents/prompts.py`, changing that
+file's recorded hash without changing A1's prompt. Thus the original directory
+will reject resumption on the merged code. Read the existing report directly;
+the exact original A1 experiment implementation is preserved in commit `ac051bc`.
+A different/new output directory starts another ten-call
 trial; it must not be used to replace unsuccessful first-trial predictions.
 Labels are parsed for scoring only after all attempts have been saved. Each
 selected question remains in the denominator, including empty/failed answers.
+
+After merging A1 and A2, offline discovery passed 45 tests; the 7 opt-in Docker
+integration checks were skipped. This integration check made no model calls.
 
 ## Ownership
 
