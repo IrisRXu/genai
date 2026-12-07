@@ -386,6 +386,49 @@ period validation bug is fixed with a regression test. Earlier experiment files
 and scores remain untouched. These are three public development questions, not
 a held-out benchmark result or evidence of statistical significance.
 
+## Complete DABstep dev A1 results
+
+The remaining seven dev questions (5, 49, 70, 1273, 1464, 1681, 2697) have now
+received one A1 attempt each. The original three attempts were reused unchanged;
+no questions were rerun and no A2 inference was used. The model, prompts, files,
+image, budgets and full execution-code hashes match across the two batches.
+
+All ten results and processes are consolidated in
+`results/dabstep/a1-dev10-20261207/`:
+
+- `report.json` and `summary.csv`: full scoring and resource summaries.
+- `A1-q<ID>.json`: original attempt files, copied byte-for-byte.
+- `inputs/`, `code/`, `model_outputs/`, `observations/`: exact task packets,
+  extracted generated code, model responses and execution observations.
+- `failure_analysis.json`: original and newly diagnosed failures.
+- `source_manifests/`, `source_reports/`, `combined_manifest.json`: original batch
+  snapshots, checksums and compatibility/provenance checks.
+- `batches/remaining7/`: untouched new seven-task batch with its own run manifest.
+
+Overall official accuracy is **3/10**: easy **1/3**, hard **2/7**. Correct IDs are
+**5, 1305, 1464**. All ten code executions succeeded; incorrect outputs belong
+to IDs 49, 70, 1273, 1681, 1753, 1871, 2697. Task 49 is also ambiguous about
+whether fraud should be ranked by counts or rates; official scoring is retained.
+There were seven new calls and ten calls in the combined view. Combined usage
+is 80,490 input / 8,094 output / 88,584 total tokens; summed agent latency is
+63.59 seconds. This remains one trial per public dev question.
+
+The shareable report is `reports/dabstep_a1_dev10_20261207.json`. The combined
+directory is an aggregate, not an inference-resume directory. Regenerate the
+combined view without model calls using:
+
+```sh
+python -m scripts.merge_dabstep_runs \
+  --sources results/dabstep/a1-dev3-20261207 results/dabstep/a1-dev10-20261207/batches/remaining7 \
+  --output-dir results/dabstep/a1-dev10-20261207
+```
+
+The merger rejects incompatible settings, duplicate attempts and changed inputs;
+four offline regression checks passed. Original attempts/manifests and their
+scores are not overwritten, and no best-attempt selection occurs. The request
+and seven-task call cap were recorded in `experiments/dabstep_dev_remaining7.json`
+before execution.
+
 ## Ownership
 
 - Person 1: shared contracts, Vertex client, Docker sandbox, A1, dependency pins.

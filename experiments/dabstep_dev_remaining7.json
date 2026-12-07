@@ -1,0 +1,31 @@
+{
+  "benchmark": "DABstep",
+  "split": "dev",
+  "architecture": "A1",
+  "previous_task_ids": [
+    "1305",
+    "1753",
+    "1871"
+  ],
+  "remaining_task_ids": [
+    "5",
+    "49",
+    "70",
+    "1273",
+    "1464",
+    "1681",
+    "2697"
+  ],
+  "new_run_cap": 7,
+  "new_model_call_cap": 7,
+  "max_execution_calls_per_task": 1,
+  "trials_per_task": 1,
+  "dataset_revision": "a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab",
+  "scorer_revision": "d4431c2e4a695cbe43c33aab2adaa304a37ae64a",
+  "source_initial_runs": "results/dabstep/a1-dev3-20261207",
+  "combined_output": "results/dabstep/a1-dev10-20261207",
+  "batch_output": "results/dabstep/a1-dev10-20261207/batches/remaining7",
+  "policy": "Reuse the original three attempts unchanged. Run only missing dev tasks once, no model/task retries, no best-attempt selection.",
+  "runner_selection_override": "Explicit --task-id list overrides the original three-task default; the actual IDs and seven-call cap are frozen in the batch run manifest.",
+  "frozen_before_execution": true
+}
