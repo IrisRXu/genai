@@ -3,7 +3,7 @@ name = "data-analysis-agent-comparison"
 version = "0.1.0"
 description = "Controlled A1/A2/A3 comparison on InfiAgent-DABench"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["google-genai==3.7.0"]
 
-# Pin google-genai and sandbox dependencies during infrastructure implementation.
+# Sandbox dependencies are pinned separately in sandbox-requirements.txt.
 # Starter contracts/tests use only the standard library.

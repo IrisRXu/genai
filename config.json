@@ -2,10 +2,20 @@
   "project": "genai-516923",
   "location": "global",
   "model": "gemini-3.5-flash-lite",
-  "generation_settings": null,
-  "request_timeout_seconds": null,
-  "retry_policy": null,
+  "generation_settings": {},
+  "request_timeout_seconds": 120,
+  "retry_policy": {"max_attempts": 1},
   "execution_timeout_seconds": 30,
+  "sandbox": {
+    "image": "genai-sandbox:py311-v1",
+    "memory_mb": 512,
+    "cpus": 1,
+    "pids_limit": 64,
+    "tmpfs_size_mb": 64,
+    "output_limit_chars": 8000,
+    "startup_timeout_seconds": 30,
+    "cleanup_timeout_seconds": 10
+  },
   "a1": {"max_llm_calls": 1, "max_execution_calls": 1},
   "react": {"max_llm_calls": 6, "max_execution_calls": 5},
   "settings_frozen": false

@@ -1,0 +1,4 @@
+# Only the dependency list enters the build context. No repo, CSVs or credentials.
+**
+!Dockerfile
+!sandbox-requirements.txt

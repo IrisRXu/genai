@@ -1,0 +1,42 @@
+{
+  "repository": "https://github.com/InfiAgent/InfiAgent",
+  "benchmark_revision": "3d6c4a70198e0a41fadf539f5b43c88b8c1a2d9c",
+  "selected_ids": [
+    0
+  ],
+  "selection_reason": "User selected easy mean-fare question to develop and integrate the common A1/A2/A3 input.",
+  "scope": "Local one-question subset, not the full benchmark or a frozen pilot selection.",
+  "upstream_license_declarations": {
+    "data": "CC BY-NC 4.0",
+    "code": "Apache-2.0",
+    "evidence": "upstream/README.md"
+  },
+  "assets": [
+    {
+      "path": "da-dev-questions.jsonl",
+      "upstream_path": "examples/DA-Agent/data/da-dev-questions.jsonl",
+      "upstream_sha256": "49ae783b20ecb60449ce1443c524e89f8ca8353a04e05e4d14a055b7a6f06126",
+      "sha256": "6542f1e18233121c666f21c2973464350244cf0ff8f89a2542d8c9eac55f1e1c",
+      "transformation": "Selected original JSONL record with id=0; LF-terminated."
+    },
+    {
+      "path": "da-dev-labels.jsonl",
+      "upstream_path": "examples/DA-Agent/data/da-dev-labels.jsonl",
+      "upstream_sha256": "83b8fb8133c1794fcb6b42435e9cce124d22f68b71e2eedb37c973e40b5a18c2",
+      "sha256": "cf231f06a028651069f95881bc7bcfaf5290b0751a43c3e89f3f4f77492ebf76",
+      "transformation": "Selected original JSONL record with id=0; LF-terminated."
+    },
+    {
+      "path": "da-dev-tables/test_ave.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/test_ave.csv",
+      "sha256": "411cf03455d6026823fbd3ab65e2839075a22f9a5c088b85aef0d272d79cca00",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "upstream/README.md",
+      "upstream_path": "README.md",
+      "sha256": "0ca9d31dd81bf0c2bcf12fbece3452729b882be403fc97829d3a0f7a5212cc49",
+      "transformation": "None; original bytes preserved."
+    }
+  ]
+}
