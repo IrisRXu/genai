@@ -1,0 +1,24 @@
+{
+  "benchmark": "DABstep",
+  "split": "dev",
+  "task_ids": [
+    "1305",
+    "1753",
+    "1871"
+  ],
+  "architectures": [
+    "A1"
+  ],
+  "trials_per_task_architecture": 1,
+  "run_cap": 3,
+  "model_call_cap": 3,
+  "max_execution_calls": 3,
+  "selection_reason": "Progressive hard tasks: fee-rule filtering and MCC mapping, monthly applicable fees, then a counterfactual fee change. Selected before execution.",
+  "dataset_revision": "a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab",
+  "scorer_revision": "d4431c2e4a695cbe43c33aab2adaa304a37ae64a",
+  "same_input_policy": "Identical full manual/readme, context file metadata and samples; all seven context files individually mounted read-only; no labels.",
+  "generation_policy": "Same configured model/settings; provider defaults retained for comparability with prior exploratory runs.",
+  "output_root": "result/dabstep",
+  "frozen_before_execution": true,
+  "scope_note": "User narrowed this first DABstep experiment to A1 only before any inference; no A2 comparison is run."
+}

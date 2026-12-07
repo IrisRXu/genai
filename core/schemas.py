@@ -65,7 +65,7 @@ class FinalAction:
 Action = ExecuteAction | FinalAction
 
 
-def parse_action(text: str) -> Action:
+def parse_action(text: str, *, allow_empty_answer: bool = False) -> Action:
     """Strict A1/A2 action parser; errors become controller observations.
 
     No Markdown stripping or model-based repair. A3 memory validation is a
@@ -81,7 +81,9 @@ def parse_action(text: str) -> Action:
     payload = 'code' if kind == 'execute' else 'answer' if kind == 'final' else None
     if payload is None or set(value) != {'action', payload}:
         raise ValueError('Expected exactly action/code or action/answer')
-    if not isinstance(value[payload], str) or not value[payload].strip():
+    if not isinstance(value[payload], str) or (
+        not value[payload].strip() and not (kind == 'final' and allow_empty_answer)
+    ):
         raise ValueError(f'{payload} must be a nonempty string')
     return ExecuteAction(value[payload]) if kind == 'execute' else FinalAction(value[payload])
 

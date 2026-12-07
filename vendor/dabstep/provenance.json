@@ -1,0 +1,22 @@
+{
+  "repository": "https://huggingface.co/spaces/adyen/DABstep",
+  "revision": "d4431c2e4a695cbe43c33aab2adaa304a37ae64a",
+  "license": "cc-by-4.0",
+  "assets": [
+    {
+      "path": "dabstep_benchmark/evaluation/scorer.py",
+      "sha256": "229c04ecaa249ccc5b555dee11c85fe93d073d41eee61b6c3584065ae33c9df3",
+      "size_bytes": 5104
+    },
+    {
+      "path": "README.md",
+      "sha256": "7d4e9f4893191c0147bac379c4b9e51e4cce7595f75dcf3f3d99cdafb41cd70c",
+      "size_bytes": 323
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "f8a83b510da6dfffb2fab959cb8a48f05dec344e76338cff7cd5da36b50eec22",
+      "size_bytes": 321
+    }
+  ]
+}

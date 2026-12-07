@@ -14,10 +14,20 @@
     574,
     662,
     665,
-    733
+    733,
+    109,
+    142,
+    282,
+    326,
+    419,
+    452,
+    529,
+    530,
+    669,
+    690
   ],
-  "selection_reason": "Original three development examples plus ten new official hard tasks selected before baseline execution, excluding predictive modeling, incomplete labels, clear constraint contradictions and unsupported required libraries.",
-  "scope": "Thirteen local development questions: original three plus a fixed ten-question hard baseline batch, not a full or held-out benchmark.",
+  "selection_reason": "Each batch selected before its model execution; official hard labels, no predictive modeling, complete labeled output fields and shared sandbox libraries.",
+  "scope": "23 local development questions: three initial examples plus two disjoint ten-question hard baseline batches; not a full or held-out benchmark.",
   "upstream_license_declarations": {
     "data": "CC BY-NC 4.0",
     "code": "Apache-2.0",
@@ -28,15 +38,15 @@
       "path": "da-dev-questions.jsonl",
       "upstream_path": "examples/DA-Agent/data/da-dev-questions.jsonl",
       "upstream_sha256": "49ae783b20ecb60449ce1443c524e89f8ca8353a04e05e4d14a055b7a6f06126",
-      "sha256": "64445ad99a21925bc3c49deca6ebb013bff1c75c7c684c304a619416062c3d6b",
-      "transformation": "Selected original JSONL records with ids [0, 5, 724, 77, 178, 309, 415, 496, 572, 574, 662, 665, 733], in that order; LF-terminated."
+      "sha256": "0ec65d4ef386d66f37f3f343827f33d3edbb8bba5ac0ff0218aeb24aca8ce38b",
+      "transformation": "Selected original JSONL records with ids [0, 5, 724, 77, 178, 309, 415, 496, 572, 574, 662, 665, 733, 109, 142, 282, 326, 419, 452, 529, 530, 669, 690], in that order; LF-terminated."
     },
     {
       "path": "da-dev-labels.jsonl",
       "upstream_path": "examples/DA-Agent/data/da-dev-labels.jsonl",
       "upstream_sha256": "83b8fb8133c1794fcb6b42435e9cce124d22f68b71e2eedb37c973e40b5a18c2",
-      "sha256": "58b70c9200bf9840509be44d2d80fb367b4ffec5364014e530f08753cba4a07a",
-      "transformation": "Selected original JSONL records with ids [0, 5, 724, 77, 178, 309, 415, 496, 572, 574, 662, 665, 733], in that order; LF-terminated."
+      "sha256": "d194baa1db393e35fb66a4cf384d8783a5007165536ac94ff1308117619dc752",
+      "transformation": "Selected original JSONL records with ids [0, 5, 724, 77, 178, 309, 415, 496, 572, 574, 662, 665, 733, 109, 142, 282, 326, 419, 452, 529, 530, 669, 690], in that order; LF-terminated."
     },
     {
       "path": "da-dev-tables/test_ave.csv",
@@ -96,6 +106,60 @@
       "path": "da-dev-tables/tr_eikon_eod_data.csv",
       "upstream_path": "examples/DA-Agent/data/da-dev-tables/tr_eikon_eod_data.csv",
       "sha256": "eb59a911fcc95b0b7fd5df55ce9349850dd20e6ae9c8efc9e5db308151c9a5f4",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "da-dev-tables/0020200722.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/0020200722.csv",
+      "sha256": "d9b292cecc04c3993caf084927a1318feb990e641accc966d367eedc6d9c349a",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "da-dev-tables/baro_2015.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/baro_2015.csv",
+      "sha256": "34919769cf48ec84fc6358cc1c2f27b56a4e624af293f3ffcd7531f00bcc1d8a",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "da-dev-tables/bitconnect_price.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/bitconnect_price.csv",
+      "sha256": "c970dd13f2e735fc9a654f69ef6c9669ff2d0466f01eccee000d1dc6e24f5bc2",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "da-dev-tables/election2016.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/election2016.csv",
+      "sha256": "b2d37e2153fa661b710170db1c9b2d62cef2baf2910535bd5600c32892f48a45",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "da-dev-tables/my_test_01.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/my_test_01.csv",
+      "sha256": "3134c6c7260510da5aaa33441743d7aaa52efd88fc4d443e7c7a98f80d734c25",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "da-dev-tables/ravenna_250715.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/ravenna_250715.csv",
+      "sha256": "323831969f08919961b36bb8f6b06f06493b25b01a5cf4fb649f7b39224df7de",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "da-dev-tables/test_Y3wMUE5_7gLdaTN.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/test_Y3wMUE5_7gLdaTN.csv",
+      "sha256": "2248e254edd4260a5cbae11856115d3d0336396239188e970c18c6e12dda4cd8",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "da-dev-tables/titanic_test.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/titanic_test.csv",
+      "sha256": "5c78320a80dc159b35c408363be46a5d93f078183d539db75ee42a796d6a4e95",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "da-dev-tables/veracruz 2016.csv",
+      "upstream_path": "examples/DA-Agent/data/da-dev-tables/veracruz 2016.csv",
+      "sha256": "3c8492f5f163a5a74a53c10f993234b2db3e694aee85d2a0e658f70a2828e680",
       "transformation": "None; original bytes preserved."
     }
   ],
@@ -174,6 +238,66 @@
       "level": "hard",
       "reason": "Base-10 GDP transformation, NaN flag, mean and standard deviation.",
       "batch": "hard10"
+    },
+    {
+      "id": 109,
+      "level": "hard",
+      "reason": "Group loan amounts by education and compare using a t-test.",
+      "batch": "hard2"
+    },
+    {
+      "id": 142,
+      "level": "hard",
+      "reason": "Correlate vote difference with percentage-point difference and classify significance.",
+      "batch": "hard2"
+    },
+    {
+      "id": 282,
+      "level": "hard",
+      "reason": "Pearson correlation plus upper-tail z-score outlier detection.",
+      "batch": "hard2"
+    },
+    {
+      "id": 326,
+      "level": "hard",
+      "reason": "Extract event hour from time strings and correlate it with event type.",
+      "batch": "hard2"
+    },
+    {
+      "id": 419,
+      "level": "hard",
+      "reason": "Split weekdays/weekends and compare opening prices with a t-test.",
+      "batch": "hard2"
+    },
+    {
+      "id": 452,
+      "level": "hard",
+      "reason": "Filter wind direction and correlate wind speed/pressure; raw headers contain leading spaces.",
+      "batch": "hard2"
+    },
+    {
+      "id": 529,
+      "level": "hard",
+      "reason": "SibSp/Parch correlation and significance on unseen Titanic test data.",
+      "batch": "hard2"
+    },
+    {
+      "id": 530,
+      "level": "hard",
+      "reason": "Sex-specific age/fare correlations, p-values and relationship classification.",
+      "batch": "hard2"
+    },
+    {
+      "id": 669,
+      "level": "hard",
+      "reason": "IQR filtering followed by cleaned income statistics.",
+      "batch": "hard2"
+    },
+    {
+      "id": 690,
+      "level": "hard",
+      "reason": "Wind-speed z-score filtering, outlier count and cleaned statistics.",
+      "batch": "hard2"
     }
   ]
 }

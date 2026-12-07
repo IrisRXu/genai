@@ -1,9 +1,10 @@
 # DABench local subset
 
-Contains **13 development questions**: the original easy/medium/hard examples and
-10 additional official hard tasks. Question fields and CSV values are unchanged
-from upstream. The hard-10 selection was fixed before model execution in
-`experiments/hard10.json`; failed cases were not replaced or retried.
+Contains **23 development questions**: the original easy/medium/hard examples and
+two disjoint batches of 10 additional official hard tasks. Question fields and
+CSV values are unchanged from upstream. Selections were fixed before model
+execution in `experiments/hard10.json` and `experiments/hard2.json`; failed cases
+were not replaced or retried.
 
 | ID | Upstream level | CSV | Task |
 | --- | --- | --- | --- |
@@ -20,14 +21,24 @@ from upstream. The hard-10 selection was fixed before model execution in
 | 662 | hard | `YAHOO-BTC_USD_D.csv` | Median and sample standard deviation of daily price changes. |
 | 665 | hard | `YAHOO-BTC_USD_D.csv` | Mean imputation and quartile-based price categories. |
 | 733 | hard | `gapminder_cleaned.csv` | Log10 GDP-per-capita feature statistics. |
+| 109 | hard | `test_Y3wMUE5_7gLdaTN.csv` | Loan amounts by education and t-test. |
+| 142 | hard | `election2016.csv` | Vote differences, correlation and significance. |
+| 282 | hard | `veracruz 2016.csv` | Agri/Residential correlation and upper-tail outliers. |
+| 326 | hard | `0020200722.csv` | Event-hour feature and event-type correlation. |
+| 419 | hard | `bitconnect_price.csv` | Weekday/weekend opening prices and t-test. |
+| 452 | hard | `baro_2015.csv` | Wind-direction filter and wind/pressure correlation. |
+| 529 | hard | `titanic_test.csv` | SibSp/Parch correlation and significance. |
+| 530 | hard | `titanic_test.csv` | Sex-specific age/fare correlations. |
+| 669 | hard | `my_test_01.csv` | Income IQR outlier removal and cleaned statistics. |
+| 690 | hard | `ravenna_250715.csv` | Wind-speed outlier removal and cleaned statistics. |
 
 | File | Purpose |
 | --- | --- |
-| `da-dev-questions.jsonl` | Thirteen original records, including constraints and output formats. |
+| `da-dev-questions.jsonl` | Twenty-three original records, including constraints and output formats. |
 | `da-dev-tables/test_ave.csv` | Original CSV for questions 0 and 5 (715 rows). |
 | `da-dev-tables/auto-mpg.csv` | Original CSV for question 724 (392 rows). |
-| Other `da-dev-tables/*.csv` | Seven additional, byte-for-byte original CSVs for the hard-10 batch. |
-| `da-dev-labels.jsonl` | Thirteen original label records, for evaluation only. |
+| Other `da-dev-tables/*.csv` | Sixteen additional, byte-for-byte original CSVs for both hard batches. |
+| `da-dev-labels.jsonl` | Twenty-three original label records, for evaluation only. |
 | `manifest.json` | Source revision, selection reason, transformations and SHA-256 hashes. |
 | `upstream/README.md` | Original upstream README, including attribution and license declarations. |
 
@@ -73,6 +84,17 @@ Do not silently change the question, gold label or scoring rule based on results
 See `reports/baseline_hard10_20261207.json` for the shareable result summary and
 failure analysis. Raw run manifests, traces and reports remain under ignored
 `results/hard10/a1-hard10-20261207/`. These are single-trial development results.
+
+## Second hard batch
+
+The second batch's full artifacts are in the explicitly requested directory
+`result/hard2/` (singular `result`). The primary pipeline score is **9/10**.
+All ten executions succeeded; ID 529 alone was marked `invalid_answer` because
+our controller rejects a trailing period. Its three values all match labels,
+and the question's format itself includes that period. Diagnostic official
+parsing of the original stdout gives 10/10 matches, recorded separately from
+the unchanged primary result. No model calls were repeated and the validator
+was not changed after observing this result. See `failure_analysis.json` there.
 
 Source: [InfiAgent/InfiAgent](https://github.com/InfiAgent/InfiAgent), revision
 `3d6c4a70198e0a41fadf539f5b43c88b8c1a2d9c`.

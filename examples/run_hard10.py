@@ -53,9 +53,11 @@ def inspect_sandbox_image(image):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--architecture', choices=['A1', 'A2'], default='A1')
+    parser.add_argument('--selection', type=Path, default=ROOT / 'experiments/hard10.json',
+                        help='Frozen ten-question selection manifest')
     parser.add_argument('--output-dir', type=Path, help='Reuse the same directory to resume missing runs only')
     args = parser.parse_args()
-    selection = json.loads((ROOT / 'experiments/hard10.json').read_text())
+    selection = json.loads(args.selection.read_text())
     ids = selection['selected_ids']
     if len(ids) != 10 or len(set(ids)) != 10 or selection['run_cap'] != 10:
         raise ValueError('Expected exactly ten unique, preselected IDs and run cap 10')

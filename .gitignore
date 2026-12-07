@@ -10,4 +10,6 @@ credentials/
 application_default_credentials.json
 results/*
 !results/.gitkeep
+result/
+data/dabstep/context/
 .DS_Store

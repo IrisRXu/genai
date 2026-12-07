@@ -1,0 +1,6 @@
+DABstep: Data Agent Benchmark for Multi-step Reasoning
+Original authors: Alexander David Egg, Martin Iglesias Goyanes, Andreu Mora, Friso H. Kingma, Thomas Wolf, Leandro Von Werra.
+Source: https://huggingface.co/spaces/adyen/DABstep
+Revision: d4431c2e4a695cbe43c33aab2adaa304a37ae64a
+Licensed CC BY 4.0; see LICENSE.
+scorer.py is the byte-for-byte upstream evaluation/scorer.py, without changes.

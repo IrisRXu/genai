@@ -1,0 +1,144 @@
+{
+  "benchmark": "DABstep",
+  "split": "dev",
+  "architectures": [
+    "A1"
+  ],
+  "dataset_revision": "a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab",
+  "scorer_revision": "d4431c2e4a695cbe43c33aab2adaa304a37ae64a",
+  "model": "gemini-3.5-flash-lite",
+  "selection_manifest": "experiments/dabstep_dev.json",
+  "report": {
+    "benchmark": "DABstep",
+    "split": "dev",
+    "task_ids": [
+      "1305",
+      "1753",
+      "1871"
+    ],
+    "summary": {
+      "A1": {
+        "correct": 1,
+        "total": 3,
+        "accuracy": 0.3333333333333333,
+        "completed": 3,
+        "model_calls": 3,
+        "execution_calls": 3,
+        "usage": {
+          "input_tokens": 24159,
+          "output_tokens": 4572,
+          "thinking_tokens": null,
+          "total_tokens": 28731
+        },
+        "latency_seconds": 41.31591208308237
+      }
+    },
+    "scores": [
+      {
+        "task_id": "1305",
+        "answer": "0.123217",
+        "label": "0.123217",
+        "correct": true,
+        "completed": true,
+        "numeric_diagnostic": {
+          "predicted": 0.123217,
+          "expected": 0.123217,
+          "same_sign": true,
+          "absolute_error": 0.0
+        },
+        "architecture": "A1",
+        "status": "completed",
+        "llm_calls": 1,
+        "execution_calls": 1,
+        "latency_seconds": 5.108415833034087,
+        "usage": {
+          "input_tokens": 8060,
+          "output_tokens": 563,
+          "thinking_tokens": null,
+          "total_tokens": 8623
+        },
+        "had_execution_error": false,
+        "execution_recovered": null
+      },
+      {
+        "task_id": "1753",
+        "answer": "36, 51, 64, 107, 123, 150, 163, 231, 276, 286, 347, 381, 384, 428, 454, 473, 477, 536, 556, 572, 595, 626, 680, 709, 741, 813",
+        "label": "384, 394, 276, 150, 536, 286, 163, 36, 680, 939, 428, 813, 556, 51, 53, 572, 960, 64, 709, 454, 595, 725, 473, 347, 477, 608, 868, 741, 231, 107, 626, 249, 123, 381",
+        "correct": false,
+        "completed": true,
+        "numeric_diagnostic": null,
+        "architecture": "A1",
+        "status": "completed",
+        "llm_calls": 1,
+        "execution_calls": 1,
+        "latency_seconds": 29.16961054201238,
+        "usage": {
+          "input_tokens": 8053,
+          "output_tokens": 2337,
+          "thinking_tokens": null,
+          "total_tokens": 10390
+        },
+        "had_execution_error": false,
+        "execution_recovered": null
+      },
+      {
+        "task_id": "1871",
+        "answer": "{'ID': 384, 'card_scheme': 'NexPay', 'account_type': [], 'capture_delay': None, 'monthly_fraud_level': None, 'monthly_volume': None, 'merchant_category_code': [], 'is_credit': True, 'aci': ['C', 'B'], 'fixed_amount': 0.05, 'rate': 14, 'intracountry': None}",
+        "label": "-0.94810300000017",
+        "correct": false,
+        "completed": true,
+        "numeric_diagnostic": null,
+        "architecture": "A1",
+        "status": "completed",
+        "llm_calls": 1,
+        "execution_calls": 1,
+        "latency_seconds": 7.037885708035901,
+        "usage": {
+          "input_tokens": 8046,
+          "output_tokens": 1672,
+          "thinking_tokens": null,
+          "total_tokens": 9718
+        },
+        "had_execution_error": false,
+        "execution_recovered": null
+      }
+    ],
+    "estimated_cost_usd": null,
+    "scorer_caveat": "Official scorer preserved verbatim; its numeric extraction ignores minus signs. Numeric sign/error diagnostics are separate and do not replace official scores.",
+    "scope": "Single-trial development tasks with public labels; no statistical significance claim."
+  },
+  "failure_analysis": {
+    "1305": {
+      "outcome": "correct",
+      "answer": "0.123217",
+      "reference": "0.123217"
+    },
+    "1753": {
+      "outcome": "wrong_rule_matching",
+      "predicted_fee_count": 26,
+      "expected_fee_count": 34,
+      "missing_fee_ids": [
+        53,
+        249,
+        394,
+        608,
+        725,
+        868,
+        939,
+        960
+      ],
+      "extra_fee_ids": [],
+      "concrete_error": "Merchant capture_delay is \"1\"; all eight omitted reference rules have capture_delay \"<3\". Generated code compares the strings directly instead of checking whether one day is less than three days. This branch rejects every omitted rule.",
+      "execution_succeeded": true
+    },
+    "1871": {
+      "outcome": "incomplete_analysis",
+      "detail": "Generated code printed the fee-384 dictionary for inspection instead of calculating the fee delta under the changed rate.",
+      "reference": "-0.94810300000017",
+      "execution_succeeded": true
+    },
+    "integrity": "A1 only; one model call and one execution per task; no retry, no A2 calls, no repaired code executions. Original predictions and official scores retained."
+  },
+  "raw_artifacts": "result/dabstep/a1-dev3-20261207",
+  "scope": "Single-trial exploratory baseline on three public dev questions; no architecture comparison or generalization claim."
+}

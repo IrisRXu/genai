@@ -1,0 +1,114 @@
+{
+  "repository": "https://huggingface.co/datasets/adyen/DABstep",
+  "revision": "a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab",
+  "license": "CC-BY-4.0",
+  "split": "dev",
+  "task_ids": [
+    "5",
+    "49",
+    "70",
+    "1273",
+    "1305",
+    "1464",
+    "1681",
+    "1753",
+    "1871",
+    "2697"
+  ],
+  "context_files": [
+    "context/acquirer_countries.csv",
+    "context/fees.json",
+    "context/manual.md",
+    "context/merchant_category_codes.csv",
+    "context/merchant_data.json",
+    "context/payments-readme.md",
+    "context/payments.csv"
+  ],
+  "labels_policy": "Labels and raw dev source are outside context and never mounted or rendered.",
+  "assets": [
+    {
+      "path": "upstream/dev.jsonl",
+      "sha256": "c1da755a6fe9cb538fc84719f51e1db0bff0190a1d6905767ac18c755e66a07b",
+      "size_bytes": 6330,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/data/tasks/dev.jsonl",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "upstream/README.md",
+      "sha256": "f690b8e6951014f6f9fbe0a9dca52e92517b64ffbd624d2aa3bec728c22d6e53",
+      "size_bytes": 1306,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/README.md",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "upstream/LICENSE",
+      "sha256": "f8a83b510da6dfffb2fab959cb8a48f05dec344e76338cff7cd5da36b50eec22",
+      "size_bytes": 321,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/LICENSE",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "context/acquirer_countries.csv",
+      "sha256": "6744cf1962e4b5086342821e627f4557c32f06c3c58e8b0ff3b449dcc634f37f",
+      "size_bytes": 194,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/data/context/acquirer_countries.csv",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "context/fees.json",
+      "sha256": "9a833666ae9be5a8e756dd1fe076c72e7c502d64161315ffa8fee9e5bf2599dc",
+      "size_bytes": 531118,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/data/context/fees.json",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "context/manual.md",
+      "sha256": "bb7f4ca6fdc759af1f480702b3a3b12e17e9293b0d38a1dbfbbc8ffc1e572d2c",
+      "size_bytes": 22127,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/data/context/manual.md",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "context/merchant_category_codes.csv",
+      "sha256": "83247d79f5ddcdd180e02f184b644f4912731942a2fc58d91f2a06b911d04b41",
+      "size_bytes": 26611,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/data/context/merchant_category_codes.csv",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "context/merchant_data.json",
+      "sha256": "f158e834de27ee8407e99d9c32da690357981d2770958fd302a9bb79ced83581",
+      "size_bytes": 6857,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/data/context/merchant_data.json",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "context/payments-readme.md",
+      "sha256": "8754b92d0b3127856ff72266ea482995d2a1f6a34d0a12732f7c26f527f2c4a5",
+      "size_bytes": 1719,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/data/context/payments-readme.md",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "context/payments.csv",
+      "sha256": "5fbb26210a45427d7a6560cfab3a362a08e4067f27cd03695f211a51c47ffc25",
+      "size_bytes": 23581339,
+      "source_url": "https://huggingface.co/datasets/adyen/DABstep/resolve/a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab/data/context/payments.csv",
+      "transformation": "None; original bytes preserved."
+    },
+    {
+      "path": "tasks/dev.jsonl",
+      "sha256": "d99d3109e216b8e091d478602fce7cb687b47c40338ce8d016300c9ee7013730",
+      "size_bytes": 3889,
+      "derived_from": "upstream/dev.jsonl",
+      "transformation": "Question fields only; answer removed."
+    },
+    {
+      "path": "labels/dev.jsonl",
+      "sha256": "a8c497b953b1b09ff9f9f5310481866cbf574cd94c16019bd8b74fef21f977e1",
+      "size_bytes": 2634,
+      "derived_from": "upstream/dev.jsonl",
+      "transformation": "Evaluation labels only, joined by task_id."
+    }
+  ]
+}

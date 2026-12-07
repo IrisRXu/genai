@@ -6,8 +6,9 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 import json
 import math
+import re
 from time import perf_counter
-from typing import Any
+from typing import Any, Callable
 
 from agents.prompts import REACT_INSTRUCTIONS
 from agents.verification import POLICY_VERSION, required_answer_names, verify_final
@@ -32,14 +33,26 @@ def action_schema(*, execute: bool, final: bool) -> dict[str, Any]:
     return variants[0] if len(variants) == 1 else {'anyOf': variants}
 
 
+def _validate_dabench_final(answer: str) -> str | None:
+    if not re.search(r'@\w+\[[^\]\n]+\]', answer):
+        return 'Final answer must contain benchmark-formatted @answer_name[value].'
+    return None
+
+
 class ReactAgent:
     def __init__(self, llm: ModelClient, sandbox: Sandbox, config: dict[str, Any],
-                 *, memory_enabled: bool = False):
+                 *, memory_enabled: bool = False,
+                 system_instruction: str = REACT_INSTRUCTIONS,
+                 final_validator: Callable[[str], str | None] = _validate_dabench_final,
+                 allow_empty_final: bool = False):
         if memory_enabled:
             raise NotImplementedError('A3 memory is not implemented; use memory_enabled=False for A2')
         self.llm, self.sandbox = llm, sandbox
         self.config = deepcopy(config)
         self.memory_enabled = False
+        self.system_instruction = system_instruction
+        self.final_validator = final_validator
+        self.allow_empty_final = allow_empty_final
         self.max_calls = self.config['react']['max_llm_calls']
         self.max_executions = self.config['react']['max_execution_calls']
         for name, value, minimum in [('max_llm_calls', self.max_calls, 2),
@@ -58,7 +71,7 @@ class ReactAgent:
         if not isinstance(question, str) or not question.strip():
             raise ValueError('question must be a nonempty rendered task packet')
         started = perf_counter()
-        history = [{'role': 'system', 'content': REACT_INSTRUCTIONS},
+        history = [{'role': 'system', 'content': self.system_instruction},
                    {'role': 'user', 'content': question}]
         trace: list[TraceEvent] = []
         usages: list[TokenUsage] = []
@@ -115,7 +128,7 @@ class ReactAgent:
                 return finish('model_error', response.error)
             history.append({'role': 'assistant', 'content': response.text or '[empty response]'})
             try:
-                action = parse_action(response.text)
+                action = parse_action(response.text, allow_empty_answer=self.allow_empty_final)
             except ValueError as exc:
                 feedback(str(exc))
                 if calls == self.max_calls:
@@ -126,14 +139,20 @@ class ReactAgent:
                 if not allowed_final:
                     feedback('At least one Python execution is required before final.')
                     continue
-                verification = verify_final(action.answer, required_names, latest_observation)
-                record('verification', {**asdict(verification), 'policy': POLICY_VERSION})
-                if not verification.passed:
-                    feedback('Verification failed: ' + ' '.join(verification.errors))
+                if self.final_validator is _validate_dabench_final:
+                    verification = verify_final(action.answer, required_names, latest_observation)
+                    record('verification', {**asdict(verification), 'policy': POLICY_VERSION})
+                    problem = ('Verification failed: ' + ' '.join(verification.errors)
+                               if not verification.passed else None)
+                else:
+                    # Native benchmarks supply their own answer-format policy.
+                    problem = self.final_validator(action.answer)
+                if problem is not None:
+                    feedback(problem)
                     if calls == self.max_calls:
-                        return finish('invalid_answer', 'Final answer failed evidence/format checks')
+                        return finish('invalid_answer', problem)
                     continue
-                return finish('completed', 'Final passed evidence/format checks; correctness is evaluator-owned', action.answer)
+                return finish('completed', 'Final passed configured validation; correctness is evaluator-owned', action.answer)
 
             if not allowed_execute:
                 feedback('Execution budget exhausted or final-only turn; submit final.')

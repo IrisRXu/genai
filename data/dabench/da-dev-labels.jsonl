@@ -11,3 +11,13 @@
 {"id": 662, "common_answers": [["stddev_price_change", "284.61"], ["median_price_change", "1.31"]]}
 {"id": 665, "common_answers": [["high_count", "544"], ["low_proportion", "0.25"], ["low_count", "544"], ["medium_proportion", "0.50"], ["medium_count", "1088"], ["high_proportion", "0.25"]]}
 {"id": 733, "common_answers": [["has_nan_values_in_new_feature", "False"], ["new_feature_mean", "3.54"], ["new_feature_std", "0.54"]]}
+{"id": 109, "common_answers": [["graduate_mean_loan", "141.36"], ["not_graduate_mean_loan", "118.57"], ["significance", "significant"]]}
+{"id": 142, "common_answers": [["relationship_type", "none"], ["correlation_coefficient", "0.02"], ["p_value", "0.1704"]]}
+{"id": 282, "common_answers": [["number_of_outliers", "0"], ["correlation_coefficient", "-0.17"]]}
+{"id": 326, "common_answers": [["relationship", "none"], ["correlation_coefficient", "0.08"], ["p_value", "0.0749"]]}
+{"id": 419, "common_answers": [["weekday_mean_price", "37.30"], ["weekend_mean_price", "38.49"], ["p_value", "0.8463"], ["significance", "No"]]}
+{"id": 452, "common_answers": [["relationship_type", "none"], ["p_value", "0.6756"], ["correlation_coefficient", "-0.08"]]}
+{"id": 529, "common_answers": [["correlation_coefficient", "0.31"], ["relationship_type", "nonlinear"], ["p_value", "0.0000"]]}
+{"id": 530, "common_answers": [["correlation_coefficient_male", "0.31"], ["relationship_type_male", "nonlinear"], ["relationship_type_female", "nonlinear"], ["p_value_female", "0.0000"], ["correlation_coefficient_female", "0.39"], ["p_value_male", "0.0000"]]}
+{"id": 669, "common_answers": [["standard_deviation", "1.54"], ["mean", "3.73"]]}
+{"id": 690, "common_answers": [["mean_wind_speed", "2.29"], ["std_deviation_wind_speed", "1.15"], ["number_of_outliers", "0"]]}
