@@ -62,3 +62,13 @@ adapter preserves official results but separately records numeric sign and
 absolute error, so a sign error cannot be mistaken for a verified computation.
 The dev set has public answers and this is a small exploratory run, not evidence
 of held-out benchmark performance or statistical significance.
+
+## Full dev completion
+
+All ten dev tasks have now been attempted by A1 once each. The remaining seven
+were run separately, then merged with the unchanged original three attempts.
+Combined output and process artifacts: `results/dabstep/a1-dev10-20261207/`.
+Official result: 3/10, with correct IDs 5, 1305 and 1464; easy 1/3, hard 2/7.
+No A2 inference or task retries were used. See
+`reports/dabstep_a1_dev10_20261207.json` and the combined directory's source
+manifests for full provenance. The original three-task experiment is retained.

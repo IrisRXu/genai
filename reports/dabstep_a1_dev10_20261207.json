@@ -1,0 +1,349 @@
+{
+  "benchmark": "DABstep",
+  "split": "dev",
+  "architectures": [
+    "A1"
+  ],
+  "model": "gemini-3.5-flash-lite",
+  "summary": {
+    "A1": {
+      "correct": 3,
+      "total": 10,
+      "accuracy": 0.3,
+      "completed": 10,
+      "model_calls": 10,
+      "execution_calls": 10,
+      "usage": {
+        "input_tokens": 80490,
+        "output_tokens": 8094,
+        "thinking_tokens": null,
+        "total_tokens": 88584
+      },
+      "latency_seconds": 63.593674835108686,
+      "by_level": {
+        "easy": {
+          "correct": 1,
+          "total": 3
+        },
+        "hard": {
+          "correct": 2,
+          "total": 7
+        }
+      }
+    }
+  },
+  "scores": [
+    {
+      "task_id": "5",
+      "answer": "NL",
+      "label": "NL",
+      "correct": true,
+      "completed": true,
+      "numeric_diagnostic": null,
+      "architecture": "A1",
+      "level": "easy",
+      "source_batch": "batch2",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 3.5495430000009947,
+      "usage": {
+        "input_tokens": 8016,
+        "output_tokens": 51,
+        "thinking_tokens": null,
+        "total_tokens": 8067
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    },
+    {
+      "task_id": "49",
+      "answer": "A. NL",
+      "label": "B. BE",
+      "correct": false,
+      "completed": true,
+      "numeric_diagnostic": null,
+      "architecture": "A1",
+      "level": "easy",
+      "source_batch": "batch2",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 2.1176947919884697,
+      "usage": {
+        "input_tokens": 8056,
+        "output_tokens": 138,
+        "thinking_tokens": null,
+        "total_tokens": 8194
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    },
+    {
+      "task_id": "70",
+      "answer": "yes",
+      "label": "Not Applicable",
+      "correct": false,
+      "completed": true,
+      "numeric_diagnostic": null,
+      "architecture": "A1",
+      "level": "easy",
+      "source_batch": "batch2",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 2.573315709014423,
+      "usage": {
+        "input_tokens": 8027,
+        "output_tokens": 147,
+        "thinking_tokens": null,
+        "total_tokens": 8174
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    },
+    {
+      "task_id": "1273",
+      "answer": "0.117667",
+      "label": "0.120132",
+      "correct": false,
+      "completed": true,
+      "numeric_diagnostic": {
+        "predicted": 0.117667,
+        "expected": 0.120132,
+        "same_sign": true,
+        "absolute_error": 0.002465000000000009
+      },
+      "architecture": "A1",
+      "level": "hard",
+      "source_batch": "batch2",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 2.273193667002488,
+      "usage": {
+        "input_tokens": 8041,
+        "output_tokens": 271,
+        "thinking_tokens": null,
+        "total_tokens": 8312
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    },
+    {
+      "task_id": "1305",
+      "answer": "0.123217",
+      "label": "0.123217",
+      "correct": true,
+      "completed": true,
+      "numeric_diagnostic": {
+        "predicted": 0.123217,
+        "expected": 0.123217,
+        "same_sign": true,
+        "absolute_error": 0.0
+      },
+      "architecture": "A1",
+      "level": "hard",
+      "source_batch": "batch1",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 5.108415833034087,
+      "usage": {
+        "input_tokens": 8060,
+        "output_tokens": 563,
+        "thinking_tokens": null,
+        "total_tokens": 8623
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    },
+    {
+      "task_id": "1464",
+      "answer": "1,2,5,6,8,9,10,12,14,15,20,21,22,23,25,30,34,35,36,39,45,48,49,50,51,55,56,57,58,62,65,68,69,71,78,82,83,86,87,89,90,91,95,96,98,100,101,103,107,108,110,112,113,114,115,116,119,122,127,129,132,133,134,138,139,143,146,147,150,152,154,155,157,158,160,161,165,166,171,174,176,178,180,184,187,190,191,195,197,199,202,205,213,214,215,219,220,223,226,227,229,231,234,235,236,239,240,244,250,251,256,262,263,265,272,273,274,276,278,282,283,285,286,289,290,293,296,302,303,304,306,307,309,310,314,317,320,322,328,329,332,338,341,344,345,346,349,351,352,355,360,362,364,365,366,367,368,369,372,375,379,384,390,391,392,393,394,395,397,398,401,402,404,405,406,407,410,419,421,426,430,431,432,433,434,440,442,443,445,446,447,449,451,453,454,457,461,463,471,474,475,477,480,482,483,487,490,491,497,503,504,505,506,507,508,509,511,512,518,521,523,524,527,533,537,539,545,547,549,550,552,555,556,558,560,563,564,565,568,570,571,573,574,575,576,583,584,587,589,590,591,592,594,597,600,601,602,603,609,610,611,613,615,618,619,621,622,626,629,630,636,638,640,644,645,651,654,661,666,667,669,675,679,682,683,684,685,689,692,694,695,697,698,707,708,709,710,711,713,716,717,718,722,723,725,729,731,734,735,736,739,740,743,746,749,750,754,755,757,759,767,769,772,775,776,778,779,785,786,792,793,796,797,799,800,804,805,806,812,813,817,818,820,823,826,827,828,831,832,835,837,839,842,844,855,856,857,858,862,864,865,866,867,869,871,874,875,876,883,889,891,893,895,897,898,901,903,910,913,915,918,919,920,927,929,930,931,938,939,940,942,943,950,952,953,956,960,961,964,967,968,970,973,974,975,978,979,981,986,989,990,991,992,998,999,1000",
+      "label": "1, 2, 5, 6, 8, 9, 10, 12, 14, 15, 20, 21, 22, 23, 25, 30, 34, 35, 36, 39, 45, 48, 49, 50, 51, 55, 56, 57, 58, 62, 65, 68, 69, 71, 78, 82, 83, 86, 87, 89, 90, 91, 95, 96, 98, 100, 101, 103, 107, 108, 110, 112, 113, 114, 115, 116, 119, 122, 127, 129, 132, 133, 134, 138, 139, 143, 146, 147, 150, 152, 154, 155, 157, 158, 160, 161, 165, 166, 171, 174, 176, 178, 180, 184, 187, 190, 191, 195, 197, 199, 202, 205, 213, 214, 215, 219, 220, 223, 226, 227, 229, 231, 234, 235, 236, 239, 240, 244, 250, 251, 256, 262, 263, 265, 272, 273, 274, 276, 278, 282, 283, 285, 286, 289, 290, 293, 296, 302, 303, 304, 306, 307, 309, 310, 314, 317, 320, 322, 328, 329, 332, 338, 341, 344, 345, 346, 349, 351, 352, 355, 360, 362, 364, 365, 366, 367, 368, 369, 372, 375, 379, 384, 390, 391, 392, 393, 394, 395, 397, 398, 401, 402, 404, 405, 406, 407, 410, 419, 421, 426, 430, 431, 432, 433, 434, 440, 442, 443, 445, 446, 447, 449, 451, 453, 454, 457, 461, 463, 471, 474, 475, 477, 480, 482, 483, 487, 490, 491, 497, 503, 504, 505, 506, 507, 508, 509, 511, 512, 518, 521, 523, 524, 527, 533, 537, 539, 545, 547, 549, 550, 552, 555, 556, 558, 560, 563, 564, 565, 568, 570, 571, 573, 574, 575, 576, 583, 584, 587, 589, 590, 591, 592, 594, 597, 600, 601, 602, 603, 609, 610, 611, 613, 615, 618, 619, 621, 622, 626, 629, 630, 636, 638, 640, 644, 645, 651, 654, 661, 666, 667, 669, 675, 679, 682, 683, 684, 685, 689, 692, 694, 695, 697, 698, 707, 708, 709, 710, 711, 713, 716, 717, 718, 722, 723, 725, 729, 731, 734, 735, 736, 739, 740, 743, 746, 749, 750, 754, 755, 757, 759, 767, 769, 772, 775, 776, 778, 779, 785, 786, 792, 793, 796, 797, 799, 800, 804, 805, 806, 812, 813, 817, 818, 820, 823, 826, 827, 828, 831, 832, 835, 837, 839, 842, 844, 855, 856, 857, 858, 862, 864, 865, 866, 867, 869, 871, 874, 875, 876, 883, 889, 891, 893, 895, 897, 898, 901, 903, 910, 913, 915, 918, 919, 920, 927, 929, 930, 931, 938, 939, 940, 942, 943, 950, 952, 953, 956, 960, 961, 964, 967, 968, 970, 973, 974, 975, 978, 979, 981, 986, 989, 990, 991, 992, 998, 999, 1000",
+      "correct": true,
+      "completed": true,
+      "numeric_diagnostic": null,
+      "architecture": "A1",
+      "level": "hard",
+      "source_batch": "batch2",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 1.7148011670215055,
+      "usage": {
+        "input_tokens": 8053,
+        "output_tokens": 208,
+        "thinking_tokens": null,
+        "total_tokens": 8261
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    },
+    {
+      "task_id": "1681",
+      "answer": "",
+      "label": "741, 709, 454, 813, 381, 536, 473, 572, 477, 286",
+      "correct": false,
+      "completed": true,
+      "numeric_diagnostic": null,
+      "architecture": "A1",
+      "level": "hard",
+      "source_batch": "batch2",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 5.067864542012103,
+      "usage": {
+        "input_tokens": 8061,
+        "output_tokens": 1370,
+        "thinking_tokens": null,
+        "total_tokens": 9431
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    },
+    {
+      "task_id": "1753",
+      "answer": "36, 51, 64, 107, 123, 150, 163, 231, 276, 286, 347, 381, 384, 428, 454, 473, 477, 536, 556, 572, 595, 626, 680, 709, 741, 813",
+      "label": "384, 394, 276, 150, 536, 286, 163, 36, 680, 939, 428, 813, 556, 51, 53, 572, 960, 64, 709, 454, 595, 725, 473, 347, 477, 608, 868, 741, 231, 107, 626, 249, 123, 381",
+      "correct": false,
+      "completed": true,
+      "numeric_diagnostic": null,
+      "architecture": "A1",
+      "level": "hard",
+      "source_batch": "batch1",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 29.16961054201238,
+      "usage": {
+        "input_tokens": 8053,
+        "output_tokens": 2337,
+        "thinking_tokens": null,
+        "total_tokens": 10390
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    },
+    {
+      "task_id": "1871",
+      "answer": "{'ID': 384, 'card_scheme': 'NexPay', 'account_type': [], 'capture_delay': None, 'monthly_fraud_level': None, 'monthly_volume': None, 'merchant_category_code': [], 'is_credit': True, 'aci': ['C', 'B'], 'fixed_amount': 0.05, 'rate': 14, 'intracountry': None}",
+      "label": "-0.94810300000017",
+      "correct": false,
+      "completed": true,
+      "numeric_diagnostic": null,
+      "architecture": "A1",
+      "level": "hard",
+      "source_batch": "batch1",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 7.037885708035901,
+      "usage": {
+        "input_tokens": 8046,
+        "output_tokens": 1672,
+        "thinking_tokens": null,
+        "total_tokens": 9718
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    },
+    {
+      "task_id": "2697",
+      "answer": "NexPay:B:3.45",
+      "label": "E:13.57",
+      "correct": false,
+      "completed": true,
+      "numeric_diagnostic": null,
+      "architecture": "A1",
+      "level": "hard",
+      "source_batch": "batch2",
+      "status": "completed",
+      "llm_calls": 1,
+      "execution_calls": 1,
+      "latency_seconds": 4.981349874986336,
+      "usage": {
+        "input_tokens": 8077,
+        "output_tokens": 1337,
+        "thinking_tokens": null,
+        "total_tokens": 9414
+      },
+      "had_execution_error": false,
+      "execution_recovered": null
+    }
+  ],
+  "failure_analysis": {
+    "49": {
+      "category": "aggregation_metric_difference",
+      "observed": "Model ranked countries by number of fraudulent transactions, returning A. NL; official answer B. BE.",
+      "diagnostic": "NL has 2955 fraudulent transactions versus BE 2493; BE has the higher transaction-count fraud rate (about 10.85% versus NL 9.93%). The question does not explicitly define the metric, so this is also a wording ambiguity. Official score retained."
+    },
+    "70": {
+      "category": "unsupported_fine_threshold",
+      "observed": "Model returned yes by treating fraud rate >8.3% as sufficient for a high-fraud fine. Official answer is Not Applicable.",
+      "diagnostic": "The code introduces an 8.3% fine threshold; a fee-tier threshold alone does not establish a fine policy. No reference-label changes."
+    },
+    "1273": {
+      "category": "omitted_null_wildcard_rules",
+      "observed": "Model returned 0.117667 versus reference 0.120132.",
+      "diagnostic": "It kept only is_credit=True (123 GlobalCard rules), excluding 21 is_credit=null rules. Including null as wildcard gives 144 rules and mean fee 0.120132, matching the reference."
+    },
+    "1681": {
+      "category": "empty_list_wildcard_and_rule_matching",
+      "observed": "Model returned empty string; reference has ten fee IDs.",
+      "diagnostic": "The requested date has 37 merchant transactions. All ten reference rules have merchant_category_code=[]. Code treats empty lists as an exclusion via m_mcc not in [], instead of an unrestricted field; it also compares capture-delay expressions as literal strings."
+    },
+    "1753": {
+      "outcome": "wrong_rule_matching",
+      "predicted_fee_count": 26,
+      "expected_fee_count": 34,
+      "missing_fee_ids": [
+        53,
+        249,
+        394,
+        608,
+        725,
+        868,
+        939,
+        960
+      ],
+      "extra_fee_ids": [],
+      "concrete_error": "Merchant capture_delay is \"1\"; all eight omitted reference rules have capture_delay \"<3\". Generated code compares the strings directly instead of checking whether one day is less than three days. This branch rejects every omitted rule.",
+      "execution_succeeded": true
+    },
+    "1871": {
+      "outcome": "incomplete_analysis",
+      "detail": "Generated code printed the fee-384 dictionary for inspection instead of calculating the fee delta under the changed rate.",
+      "reference": "-0.94810300000017",
+      "execution_succeeded": true
+    },
+    "2697": {
+      "category": "incomplete_constraints_and_wrong_optimization_scope",
+      "observed": "Model returned NexPay:B:3.45 versus reference E:13.57.",
+      "diagnostic": "Code skips capture-delay checks, omits monthly volume/fraud rule checks, and chooses the cheapest card-scheme/ACI subgroup rather than a common ACI for the full target traffic. It also outputs three colon-separated fields rather than the required ACI/cost pair."
+    },
+    "integrity": "Original three attempts copied unchanged; exactly seven new A1 attempts. No A2 calls, task retries, answer repairs or generated-code reruns during merging. Official scoring unchanged; diagnostic calculations are separate."
+  },
+  "reused_task_ids": [
+    "1305",
+    "1753",
+    "1871"
+  ],
+  "new_task_ids": [
+    "5",
+    "49",
+    "70",
+    "1273",
+    "1464",
+    "1681",
+    "2697"
+  ],
+  "new_model_calls": 7,
+  "total_included_model_calls": 10,
+  "artifacts": "results/dabstep/a1-dev10-20261207",
+  "dataset_revision": "a365e7c44be7e9d7b9c12e2db50fae4e7adeb8ab",
+  "scope": "Complete public dev set, one A1 attempt per question; no architecture comparison or held-out generalization claim.",
+  "scorer_revision": "d4431c2e4a695cbe43c33aab2adaa304a37ae64a"
+}
