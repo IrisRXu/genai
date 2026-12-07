@@ -1,4 +1,4 @@
-"""Paired A1/A2 DABstep dev runs with identical context and native scoring."""
+"""A1/A2/A3 DABstep dev runs with identical context and native scoring."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,8 @@ from pathlib import Path
 
 from agents.baseline import BaselineAgent
 from agents.react import ReactAgent
+from agents.planner import PLANNER_VERSION, PLANNER_INSTRUCTIONS
+from agents.memory import MemoryStore, KINDS, MEMORY_INSTRUCTIONS
 from agents import dabstep_prompts
 from core.llm import VertexModelClient
 from core.sandbox import DockerSandbox
@@ -50,23 +52,37 @@ def execution_recovery(result):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task-id', nargs='+', help='Default: the three preregistered hard tasks')
-    parser.add_argument('--architecture', choices=('A1', 'A2', 'both'), default='A1',
-                        help='Default: A1 baseline only; A2 is explicit opt-in')
+    parser.add_argument('--architecture', choices=('A1', 'A2', 'A3', 'both', 'all'), default='A1',
+                        help='A1 default; both=A1/A2, all=A1/A2/A3')
     parser.add_argument('--prepare-only', action='store_true', help='Verify/render shared input; no API or Docker calls')
     parser.add_argument('--output-dir', type=Path, help='Existing matching directory resumes missing attempts only')
+    parser.add_argument('--memory-snapshot', type=Path, help='Frozen memory for A2/A3; A1 remains unchanged')
+    parser.add_argument('--memory-kinds', nargs='+', choices=KINDS,
+                        help='Runtime category ablation; requires --memory-snapshot')
     args = parser.parse_args()
     selection = json.loads((ROOT / 'experiments/dabstep_dev.json').read_text())
     tasks = load_tasks()
     ids = args.task_id or selection['task_ids']
     if len(ids) != len(set(ids)) or any(i not in tasks for i in ids):
         parser.error('Task IDs must be unique official dev IDs')
-    architectures = ['A1', 'A2'] if args.architecture == 'both' else [args.architecture]
+    architectures = (['A1', 'A2', 'A3'] if args.architecture == 'all' else
+                     ['A1', 'A2'] if args.architecture == 'both' else [args.architecture])
+    if args.memory_kinds and not args.memory_snapshot:
+        parser.error('--memory-kinds requires --memory-snapshot')
+    if args.memory_snapshot and architectures == ['A1']:
+        parser.error('Memory requires A2 or A3; A1 is the unchanged one-shot baseline')
     config = json.loads((ROOT / 'config.json').read_text())
     files, context, manifest = prepare_context()
+    memory = (MemoryStore(args.memory_snapshot,
+                          expected_sources={Path(path).name: digest(path) for path in files},
+                          allowed_kinds=args.memory_kinds) if args.memory_snapshot else None)
+    memory_config = memory.configuration() if memory else None
+    conditions = {a: a + ('+memory' if memory and a != 'A1' else '') for a in architectures}
     packets = {i: render_task(tasks[i], context) for i in ids}
     cap = len(ids) * sum(config['a1']['max_llm_calls'] if a == 'A1' else config['react']['max_llm_calls'] for a in architectures)
     if args.prepare_only:
         print(json.dumps({'task_ids': ids, 'architectures': architectures, 'model_call_cap': cap,
+                          'conditions': conditions, 'memory': memory_config,
                           'context_files': files, 'shared_context_characters': len(context),
                           'task_packet_sha256': {i: hashlib.sha256(p.encode()).hexdigest() for i, p in packets.items()},
                           'labels_in_input': False, 'model_calls': 0}, indent=2))
@@ -85,12 +101,14 @@ def main():
     order = [(i, a) for index, i in enumerate(ids)
              for a in (architectures if index % 2 == 0 else list(reversed(architectures)))]
     harness = [
-        'agents/baseline.py', 'agents/react.py', 'agents/prompts.py', 'agents/dabstep_prompts.py',
+        'agents/baseline.py', 'agents/react.py', 'agents/planner.py', 'agents/memory.py', 'agents/verification.py', 'agents/prompts.py', 'agents/dabstep_prompts.py',
         'core/llm.py', 'core/sandbox.py', 'core/schemas.py', 'core/dataset_metadata.py',
         'evaluation/dabstep_dataset.py', 'evaluation/dabstep_evaluator.py',
         'examples/run_dabstep.py', 'vendor/dabstep/scorer.py',
     ]
     frozen = {
+        'memory': memory_config, 'conditions': conditions,
+        'planner_policy': PLANNER_VERSION if 'A3' in architectures else None,
         'benchmark': 'DABstep', 'split': 'dev', 'selection': selection,
         'task_ids': ids, 'architectures': architectures, 'run_order': order,
         'model_call_cap': cap, 'config': config, 'image_id': sandbox.image_id,
@@ -100,7 +118,9 @@ def main():
         'tasks_sha256': digest(DATA / 'tasks/dev.jsonl'), 'labels_sha256': digest(DATA / 'labels/dev.jsonl'),
         'context_hashes': {Path(path).name: digest(path) for path in files},
         'harness_sha256': {name: digest(ROOT / name) for name in harness},
-        'system_instructions': {'A1': dabstep_prompts.BASELINE, 'A2': dabstep_prompts.REACT},
+        'system_instructions': {'A1': dabstep_prompts.BASELINE,
+                                'A2': dabstep_prompts.REACT + (MEMORY_INSTRUCTIONS if memory else ''),
+                                'A3': dabstep_prompts.REACT + PLANNER_INSTRUCTIONS + (MEMORY_INSTRUCTIONS if memory else '')},
         'task_packets': packets,
     }
     # JSON round trip normalizes the tuple run-order before resume comparison.
@@ -120,6 +140,12 @@ def main():
                                     system_instruction=dabstep_prompts.BASELINE,
                                     answer_validator=dabstep_prompts.validate_stdout),
                 'A2': ReactAgent(client, sandbox, config,
+                                 memory_enabled=memory is not None, memory_store=memory,
+                                 system_instruction=dabstep_prompts.REACT,
+                                 final_validator=dabstep_prompts.validate_final,
+                                 allow_empty_final=True),
+                'A3': ReactAgent(client, sandbox, config, planning_enabled=True,
+                                 memory_enabled=memory is not None, memory_store=memory,
                                  system_instruction=dabstep_prompts.REACT,
                                  final_validator=dabstep_prompts.validate_final,
                                  allow_empty_final=True),
@@ -128,6 +154,8 @@ def main():
                 result = agents[architecture].run(packets[task_id], files)
                 artifact = {
                     'benchmark': 'DABstep', 'task_id': task_id, 'architecture': architecture,
+                    'condition': conditions[architecture],
+                    'memory': memory_config if architecture != 'A1' else None,
                     'task_packet_sha256': hashlib.sha256(packets[task_id].encode()).hexdigest(),
                     'result': result.to_dict(),
                     'prediction': {'task_id': task_id, 'agent_answer': result.answer if result.status == 'completed' else ''},
@@ -162,7 +190,9 @@ def main():
             'latency_seconds': sum(r['latency_seconds'] for r in rows),
         }
     assert sum(r['llm_calls'] for r in scores) <= cap
-    report = {'benchmark': 'DABstep', 'split': 'dev', 'task_ids': ids, 'summary': summary,
+    report = {'planner_policy': PLANNER_VERSION if 'A3' in architectures else None,
+              'memory': memory_config, 'conditions': conditions,
+              'benchmark': 'DABstep', 'split': 'dev', 'task_ids': ids, 'summary': summary,
               'scores': scores, 'estimated_cost_usd': None,
               'scorer_caveat': 'Official scorer preserved verbatim; its numeric extraction ignores minus signs. Numeric sign/error diagnostics are separate and do not replace official scores.',
               'scope': 'Single-trial development tasks with public labels; no statistical significance claim.'}

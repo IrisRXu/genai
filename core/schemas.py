@@ -68,8 +68,8 @@ Action = ExecuteAction | FinalAction
 def parse_action(text: str, *, allow_empty_answer: bool = False) -> Action:
     """Strict A1/A2 action parser; errors become controller observations.
 
-    No Markdown stripping or model-based repair. A3 memory validation is a
-    separate extension, to be implemented with the memory strategy.
+    No Markdown stripping or model-based repair. Planner fields and optional
+    memory retrieval actions are handled separately by their controller strategies.
     """
     try:
         value = json.loads(text)
@@ -119,7 +119,7 @@ class ExecutionResult:
 class TraceEvent:
     """Ordered public actions/observations, not private model reasoning."""
     step: int
-    kind: Literal['model', 'execution', 'validation', 'memory', 'termination']
+    kind: Literal['model', 'execution', 'validation', 'verification', 'plan', 'memory', 'termination']
     timestamp: str  # UTC ISO-8601
     data: dict[str, Any] = field(default_factory=dict)
 
@@ -147,3 +147,21 @@ class AgentResult:
     def to_prediction(self, question_id: int) -> dict[str, int | str]:
         """DABench export; the scoring adapter must retain empty responses."""
         return {'id': question_id, 'response': self.answer if self.status == 'completed' and self.answer else ''}
+
+
+@dataclass(frozen=True)
+class PlanStep:
+    id: str
+    task: str
+    depends_on: list[str]
+    status: Literal['pending', 'done', 'blocked']
+    evidence: list[int]  # Model-call IDs of preceding successful executions.
+    acceptance: str
+    evidence_quote: str
+    kind: Literal['analysis', 'deliverable']
+
+
+@dataclass(frozen=True)
+class PlanState:
+    steps: list[PlanStep]
+    revision_reason: str

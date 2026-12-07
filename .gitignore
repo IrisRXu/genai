@@ -11,5 +11,8 @@ application_default_credentials.json
 results/*
 !results/.gitkeep
 result/
+memory/snapshots/
 data/dabstep/context/
 .DS_Store
+data/dabench/*
+!data/dabench/README.md

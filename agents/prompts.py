@@ -53,3 +53,21 @@ You may finish early when you have enough evidence. Final answers must use the
 benchmark's required names and rounding. Respect controller budgets and final-only
 turns. Do not include private reasoning or a thought field in your response.
 """
+
+
+REACT_INSTRUCTIONS += """
+Verification policy: Before final, review the executed calculation against all
+stated constraints, required answer names, rounding and statistical conventions.
+Inspect missing/nonfinite values when relevant; follow any specified handling
+policy. If unspecified, state a necessary assumption in code comments or stderr,
+and do not silently fill missing observations with invented values.
+A final answer must be supported by the most recent successful execution.
+Print all final @answer_name[value] components together in that execution's stdout,
+with exactly the requested decimal formatting (use fixed-point formatting where
+requested). Copy those components into final; do not invent or alter numbers.
+Diagnostic execution is allowed, but successful diagnostics alone are not final
+answer evidence. If checks expose a problem, execute revised code within budget.
+Treat repeated errors as a reason to inspect input data and revise the diagnosis.
+No successful execution means no supported numerical answer. Verification does
+not give access to labels and must never guess benchmark ground truth.
+"""

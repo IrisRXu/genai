@@ -1,4 +1,4 @@
-"""Fixed one-trial A1 batch. Resume only missing records; labels loaded last."""
+"""Fixed one-trial A1, A2 or A3 batch. Resume only missing records; labels loaded last."""
 import argparse
 import csv
 import hashlib
@@ -9,7 +9,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from agents.baseline import BaselineAgent
-from agents.prompts import BASELINE_ACTION_SCHEMA, BASELINE_INSTRUCTIONS, render_task
+from agents.react import ReactAgent, action_schema
+from agents.verification import POLICY_VERSION
+from agents.planner import Planner, PLANNER_VERSION, PLANNER_INSTRUCTIONS
+from agents.prompts import BASELINE_ACTION_SCHEMA, BASELINE_INSTRUCTIONS, REACT_INSTRUCTIONS, render_task
 from core.dataset_metadata import csv_metadata
 from core.llm import VertexModelClient
 from core.sandbox import DockerSandbox
@@ -29,8 +32,28 @@ def save_new(path, value):
         handle.write('\n')
 
 
+def inspect_sandbox_image(image):
+    """Fail before inference with Docker's actual diagnostic and recovery hint."""
+    try:
+        return subprocess.run(
+            ['docker', 'image', 'inspect', image, '--format', '{{.Id}}'],
+            check=True, capture_output=True, text=True, timeout=30,
+        ).stdout.strip()
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or str(exc)).strip()
+        if 'no such image' in detail.lower():
+            hint = f'Build the image from the repository root: docker build -t {image} .'
+        else:
+            hint = 'Check Docker Desktop is running and docker context show selects the intended engine.'
+        raise SystemExit(f'Docker preflight failed: {detail}\n{hint}\nNo model calls were made.') from None
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise SystemExit(f'Docker preflight failed: {exc}\nCheck Docker installation and Desktop status. '
+                         'No model calls were made.') from None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--architecture', choices=['A1', 'A2', 'A3'], default='A1')
     parser.add_argument('--selection', type=Path, default=ROOT / 'experiments/hard10.json',
                         help='Frozen ten-question selection manifest')
     parser.add_argument('--output-dir', type=Path, help='Reuse the same directory to resume missing runs only')
@@ -40,6 +63,13 @@ def main():
     if len(ids) != 10 or len(set(ids)) != 10 or selection['run_cap'] != 10:
         raise ValueError('Expected exactly ten unique, preselected IDs and run cap 10')
     config = json.loads((ROOT / 'config.json').read_text())
+    architecture = args.architecture
+    agent_type = BaselineAgent if architecture == 'A1' else ReactAgent
+    budgets = config['a1' if architecture == 'A1' else 'react']
+    # Reuse the frozen question selection, but record this architecture's budgets.
+    selection = {**selection, 'architecture': architecture,
+                 'max_llm_calls_per_question': budgets['max_llm_calls'],
+                 'max_execution_calls_per_question': budgets['max_execution_calls']}
     data = ROOT / 'data/dabench'
     records = [json.loads(line) for line in (data / 'da-dev-questions.jsonl').read_text().splitlines() if line.strip()]
     questions = {q['id']: BenchmarkQuestion(**q) for q in records}
@@ -58,42 +88,54 @@ def main():
         }
     sandbox = DockerSandbox()
     # Fail before paid inference if the exact local sandbox image is unavailable.
-    sandbox.image_id = subprocess.run(
-        ['docker', 'image', 'inspect', config['sandbox']['image'], '--format', '{{.Id}}'],
-        check=True, capture_output=True, text=True, timeout=30,
-    ).stdout.strip()
+    sandbox.image_id = inspect_sandbox_image(config['sandbox']['image'])
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-    directory = (args.output_dir or ROOT / 'results/hard10' / (stamp + '-' + uuid.uuid4().hex)).resolve()
+    directory = (args.output_dir or ROOT / 'results/hard10' / architecture.lower() / (stamp + '-' + uuid.uuid4().hex)).resolve()
     directory.mkdir(parents=True, exist_ok=True)
     harness_files = [
-        'agents/baseline.py', 'agents/prompts.py', 'core/llm.py', 'core/sandbox.py',
+        ('agents/baseline.py' if architecture == 'A1' else 'agents/react.py'), 'agents/prompts.py', 'core/llm.py', 'core/sandbox.py',
         'core/schemas.py', 'core/dataset_metadata.py', 'examples/run_hard10.py',
         'evaluation/evaluator.py', 'vendor/dabench/scoring.py',
     ]
+    if architecture != 'A1':
+        harness_files.extend(['agents/verification.py', 'agents/planner.py'])
     frozen = {
-        'selection': selection, 'config': config, 'image_id': sandbox.image_id,
-        'system_instruction': BASELINE_INSTRUCTIONS, 'action_schema': BASELINE_ACTION_SCHEMA,
+        'verification_policy': POLICY_VERSION if architecture != 'A1' else None,
+        'architecture': architecture, 'selection': selection, 'config': config, 'image_id': sandbox.image_id,
+        'system_instruction': BASELINE_INSTRUCTIONS if architecture == 'A1' else REACT_INSTRUCTIONS + (PLANNER_INSTRUCTIONS if architecture == 'A3' else ''),
+        'planner_policy': PLANNER_VERSION if architecture == 'A3' else None,
+        'action_schema': BASELINE_ACTION_SCHEMA if architecture == 'A1' else {
+            'execute_only': action_schema(execute=True, final=False),
+            'execute_or_final': action_schema(execute=True, final=True),
+            'final_only': action_schema(execute=False, final=True),
+        },
         'questions_sha256': digest(data / 'da-dev-questions.jsonl'),
         'labels_sha256': digest(data / 'da-dev-labels.jsonl'),
         'harness_sha256': {name: digest(ROOT / name) for name in harness_files},
         'tasks': {str(i): tasks[i] for i in ids},
     }
+    if architecture == 'A3':
+        frozen['action_schema'] = {name: Planner().schema(schema)
+                                   for name, schema in frozen['action_schema'].items()}
     manifest_path = directory / 'run_manifest.json'
     if manifest_path.exists():
         if json.loads(manifest_path.read_text()) != frozen:
             raise ValueError('Manifest changed; cannot resume this experiment')
     else:
         save_new(manifest_path, frozen)
-    print(f'Batch artifacts: {directory}', flush=True)
+    print(f'{architecture} batch artifacts: {directory}', flush=True)
+    print(f'At most {len(ids) * budgets["max_llm_calls"]} model calls and '
+          f'{len(ids) * budgets["max_execution_calls"]} executions for a new batch.', flush=True)
     missing = [i for i in ids if not (directory / f'q{i}.json').exists()]
     if missing:
         with VertexModelClient() as client:
-            agent = BaselineAgent(client, sandbox, config)
+            agent = (agent_type(client, sandbox, config, planning_enabled=True)
+                     if architecture == 'A3' else agent_type(client, sandbox, config))
             for question_id in missing:
                 task = tasks[question_id]
                 result = agent.run(task['packet'], task['files'])
                 artifact = {
-                    'question_id': question_id, 'architecture': 'A1',
+                    'question_id': question_id, 'architecture': architecture,
                     'prediction': result.to_prediction(question_id),
                     'result': result.to_dict(), 'image_id': sandbox.image_id,
                 }
@@ -106,6 +148,8 @@ def main():
     # Only evaluation sees labels, after every model/execution attempt is saved.
     labels = {q['id']: q for q in map(json.loads, (data / 'da-dev-labels.jsonl').read_text().splitlines())}
     artifacts = [json.loads((directory / f'q{i}.json').read_text()) for i in ids]
+    if any(a['architecture'] != architecture for a in artifacts):
+        raise ValueError('Run artifacts contain a different architecture')
     scores = evaluate_responses([labels[i] for i in ids], [a['prediction'] for a in artifacts])
     totals = TokenUsage.aggregate([TokenUsage(**a['result']['usage']) for a in artifacts])
     for artifact, scoring in zip(artifacts, scores):
@@ -113,7 +157,8 @@ def main():
         scoring['artifact'] = str(directory / f'q{scoring["id"]}.json')
     correct = sum(s['whole_question_correct'] for s in scores)
     report = {
-        'selected_ids': ids, 'correct_questions': correct, 'total_questions': len(ids),
+        'verification_policy': POLICY_VERSION if architecture != 'A1' else None,
+        'architecture': architecture, 'selected_ids': ids, 'correct_questions': correct, 'total_questions': len(ids),
         'accuracy': correct / len(ids),
         'incorrect_ids': [s['id'] for s in scores if not s['whole_question_correct']],
         'completed_questions': sum(a['result']['status'] == 'completed' for a in artifacts),
