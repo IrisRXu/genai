@@ -12,7 +12,7 @@ The immediate milestone is an MVP with preliminary results for the December 7, 2
 
 ## Functional requirements
 
-- **FR1:** Use Vertex AI through `google-genai`, Application Default Credentials (ADC), project `genai-516923`, location `global`, and model [tbd]. The user has successfully tested ADC and inference. All architectures use identical model and generation settings.
+- **FR1:** Use Vertex AI through `google-genai`, Application Default Credentials (ADC), project `genai-516923`, location `global`, and model `gemini-3.5-flash-lite` confirmed by the user on December 6, 2026 (verify shared generation settings in the smoke test). The user has successfully tested ADC and inference. All architectures use identical model and generation settings.
 - **FR2:** Provide a shared `run(question: str, files: list[str]) -> AgentResult` interface. Include benchmark constraints and answer-format instructions in the task input. Give every architecture the same initial CSV metadata and sample.
 - **FR3:** A1 makes exactly one model call and at most one Python execution. Its generated code prints the final benchmark-formatted answer. It receives no execution feedback and performs no model-based repair or answer reformatting.
 - **FR4:** A2 uses a bounded ReAct loop with structured execution/final-answer actions and raw interaction history. It can inspect data, observe stdout/stderr and errors, and revise code. Record malformed actions, exhausted budgets, API failures, and execution failures distinctly.
@@ -21,7 +21,8 @@ The immediate milestone is an MVP with preliminary results for the December 7, 2
 - **FR7:** Load pinned InfiAgent-DABench questions, labels, and CSV files. Preselect 10–15 in-scope questions, targeting five per upstream difficulty level. Exclude predictive modeling tasks and record selection/exclusion reasons before inspecting agent performance.
 - **FR8:** Reuse the upstream answer parser and comparison rules through a small adapter. Require `@answer_name[value]` output directly. Count all selected questions in the denominator, including missing answers and failed runs; do not inherit upstream's omission of empty/missing responses.
 - **FR9:** Record per-task answer, completion status, correctness, input/output/thinking/total tokens, model calls, execution calls, elapsed time, estimated model cost, and execution traces. Distinguish task completion and execution success from answer correctness.
-- **FR10:** Run the same fixed questions under all three architectures. Export per-run JSONL, summary CSV, comparison charts, and at least one side-by-side qualitative trace. Support resuming interrupted experiments without overwriting prior attempts or choosing the best answer.
+- **FR10:** Preserve DABench question fields and label IDs at the dataset boundary. Export compatible `id`/`response` JSONL separately for each architecture/trial, with richer metrics and traces in linked run artifacts. Require benchmark answer formatting directly; do not use the upstream model-based reformatter in scored runs.
+- **FR11:** Run the same fixed questions under all three architectures. Export per-run JSONL, summary CSV, comparison charts, and at least one side-by-side qualitative trace. Support resuming interrupted experiments without overwriting prior attempts or choosing the best answer.
 
 ## Non-functional requirements
 
@@ -51,3 +52,23 @@ The immediate milestone is an MVP with preliminary results for the December 7, 2
 ## Out of scope
 
 Predictive modeling and model training, open-ended insight discovery, modification of source datasets, external web search by agents, long-term or cross-session memory, vector databases, multi-agent orchestration, complex visualization generation by agents, production deployment, and broad benchmark superiority claims. In-memory transformations required by benchmark questions are allowed. DABstep, larger benchmark coverage, repeated trials, and fixed-cost comparisons are later extensions.
+
+
+## Handoff decisions and readiness
+
+See [design.md](design.md#decision-log-and-pre-split-handoff--december-6-2026) for the dated decision log, proposed protocol, field-level contract, owners and open choices. The repository currently has documentation only; no experiments have been run in this review.
+
+Before A1 and A2 development split, agree on the shared task renderer (question, constraints, format, paths and identical metadata), model/action/result fixtures, fresh-process execution semantics, answer-source rules, and call/error budgets. Keep the existing minimal `core/`, `agents/`, and `evaluation/` file structure. Assign one owner to shared contracts and let other teammates develop against fixtures.
+
+Before integration, freeze supported generation settings and retry semantics and verify Docker readiness. Before scored runs, pin benchmark IDs/revision and prices, set spending/task-time limits, and name the run operator and presentation cutoff. Proposed defaults in the design log remain proposals until adopted; record the adopted values in the experiment manifest.
+
+The A1/A2 comparison includes the effect of additional inference and execution budget. It cannot by itself establish that execution feedback alone caused a gain under equal compute. A2/A3 retains identical raw history and call limits; added memory still changes token usage.
+
+## Starter implementation status — December 6, 2026
+
+Shared dataclass schemas, action parsing, task rendering, package skeletons and
+contract checks now exist. Token fields are nested in `AgentResult.usage`; call
+counts are `llm_calls` and `execution_calls`. Client/sandbox protocols and agent
+stubs support parallel development. No live model inference, Docker execution,
+benchmark scoring, or pilot results are implemented by this scaffold; MVP
+acceptance criteria remain open. See README for the standard-library test command.

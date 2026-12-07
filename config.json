@@ -1,0 +1,12 @@
+{
+  "project": "genai-516923",
+  "location": "global",
+  "model": "gemini-3.5-flash-lite",
+  "generation_settings": null,
+  "request_timeout_seconds": null,
+  "retry_policy": null,
+  "execution_timeout_seconds": 30,
+  "a1": {"max_llm_calls": 1, "max_execution_calls": 1},
+  "react": {"max_llm_calls": 6, "max_execution_calls": 5},
+  "settings_frozen": false
+}

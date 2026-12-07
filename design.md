@@ -1,14 +1,15 @@
 # Design Doc: Data Analysis Agent Architecture Comparison
 
-## Context and scope [tbd]
+## Context and scope
 
 Single-shot analytical code can fail because of schema assumptions, runtime errors, or incorrect analytical logic. Iterative agents can use execution feedback to recover, while structured working memory may help preserve intermediate findings and pending work. Both add resource overhead.
 
 We will compare three architectures on natural-language questions over CSV data, using InfiAgent-DABench's existing dataset and evaluation logic. The project contributes the controlled harness, a lightweight memory implementation, and the experimental analysis, not a new benchmark or a claim to have invented ReAct.
 
-Research questions [tbd]: **Does execution feedback improve accuracy? Does explicit working memory improve on raw interaction history? Which task types benefit, and at what token, latency, execution, and monetary cost?**
+Research questions: **Does execution feedback improve accuracy? Does explicit working memory improve on raw interaction history? Which task types benefit, and at what token, latency, execution, and monetary cost?**
 
-Remote `https://github.com/IrisRXu/genai.git`. The configured GCP project was `genai-516923`.
+GCP project id: `genai-516923`
+Model: `gemini-3.5-flash-lite`
 
 ## Goals and non-goals
 
@@ -162,3 +163,81 @@ Implementation references:
 - [Upstream LLM reformatter](https://github.com/InfiAgent/InfiAgent/blob/main/examples/DA-Agent/reformat.py)
 - [Upstream Docker tool](https://github.com/InfiAgent/InfiAgent/blob/main/pipeline/src/infiagent/tools/code_tool_docker.py)
 - [Project README and license declarations](https://github.com/InfiAgent/InfiAgent/blob/main/README.md)
+
+
+## Decision log and pre-split handoff — December 6, 2026
+
+Status meanings: **confirmed** follows the user's scope; **documented design** carries forward the existing design; **proposed** is a concrete default for team agreement, not an already-run configuration. Update this section and corresponding spec requirements whenever a choice changes. Record date, rationale, owner, and affected experiment manifests; never silently change a running pilot.
+
+| Decision | Status | Choice / remaining action |
+| --- | --- | --- |
+| Architectural comparison | Confirmed | A1 one-shot, A2 execution-feedback ReAct, A3 structured memory; same Gemini, sandbox, questions and metrics. |
+| InfiAgent reuse | Confirmed | Benchmark assets and evaluation primitives; independent orchestration. Reinspection confirms missing responses are skipped upstream and the Docker tool appends code between executions. |
+| GCP configuration | Model confirmed by user | Project `genai-516923`, `global`, ADC; use `gemini-3.5-flash-lite`, confirmed December 6. Verify shared generation settings with a smoke test. Do not repeat the earlier chat's model-lifecycle claims without verification. |
+| A2/A3 implementation | Documented design | One controller; A3 adds memory to full history, with no separate memory call. |
+| Sandbox state | Documented design | Fresh Python process per execution; no variables or generated files survive between calls. Both controllers must tell the model to reload its inputs. |
+| Budgets | Proposed | A1: one request, one execution maximum. A2/A3: six requests, five executions maximum; request six is final-only. Thirty seconds per execution. |
+| Input context | Proposed | One shared renderer: verbatim question, constraints, required answer names/format, `/data/<file_name>` paths, column names, inferred dtypes, and first five rows. Produce metadata once with pinned parsing rules, and reuse identical bytes across architectures. No analytical summaries or labels. |
+| Action protocol | Proposed | JSON `{"action":"execute","code":"..."}` or `{"action":"final","answer":"@name[value]"}`; A1 accepts only execute. Shared validation; no prose/code-fence guessing. A3 adds a validated optional memory field. |
+| Final answer | Proposed | A1 scores stdout only after successful execution; failed execution has no valid answer. A2/A3 score the explicit final answer, require at least one execution attempt, and never auto-promote the last stdout on budget exhaustion. All use the same benchmark parser. |
+| Feedback and parsing | Proposed | Preserve ordered actions and bounded stdout/stderr/status in A2/A3 history. Bound each stdout and stderr to 8,000 characters with an explicit truncation marker. Invalid actions consume a request; A2/A3 can correct them within budget, A1 fails. |
+| Model settings and retries | Open before integration | Freeze supported temperature, output limit, thinking settings, SDK version, request timeout, and retry policy centrally. Recommended pilot policy: disable automatic SDK retries so one request means one attempt; log provider errors as failures. Do not mix that policy with the earlier optional retry design. |
+| Pilot and scoring | Documented design / IDs open | Twelve core questions plus three extensions, same IDs for every agent. Whole-question accuracy primary; retain component metrics and every failed run. Evaluation owner pins revision and chooses eligible IDs before scored runs. |
+| Memory bound | Proposed before A3 | Latest snapshot at most 4,000 serialized characters; preserve previous valid snapshot on invalid updates. Count all memory tokens. |
+| Cost and deadlines | Open before scored runs | Name the run operator, verify model prices/billing categories, set spend and task-wall-time caps, and establish a results freeze time before the presentation. |
+
+### Minimum shared contract before separate A1/A2 implementation
+
+Keep `run(question: str, files: list[str]) -> AgentResult` for the MVP. Here `question` means the complete rendered task packet, not just the benchmark's question field. `files` are approved host paths resolved to the sandbox paths shown in that packet. Inject the shared model client, sandbox and immutable configuration into each agent at construction. The runner owns benchmark IDs and labels; neither belongs in the agent prompt unless the ID is used solely for tracing.
+
+Agree on these fixtures in `core/schemas.py` before either agent implementation:
+
+- `ModelResponse`: text/parsed action, raw provider usage, request duration, requested/returned model identifier, and error. Missing token counts stay null.
+- `ExecutionResult`: stdout, stderr, exit code, timeout flag, duration and truncation flags. Execution attempts count even when they time out.
+- `AgentResult`: answer (nullable), status (`completed`, `model_error`, `invalid_action`, `execution_error`, `timeout`, `budget_exhausted`, `invalid_answer`), cumulative token fields, model requests, execution calls, end-to-end duration, and trace. Status describes terminal completion; correctness is evaluator-owned. Recoverable intermediate errors remain in the trace.
+- One successful fixture, one execution-error fixture, and one malformed-action fixture. Use the same fixtures for A1, A2 and runner development. No teammate implements a private model client, sandbox or scorer.
+
+Shared prompt instructions cover data paths, library availability, fresh-process semantics, benchmark constraints and final formatting. Architecture-specific instructions cover only the one-shot versus iterative protocol and A3 memory. A2's first action should be execute; later calls may execute or finish. Additional calls intentionally introduce more compute as well as feedback, so A1-versus-A2 results measure the architecture-plus-budget effect, not a compute-matched causal estimate of feedback alone.
+
+### Minimal implementation order and boundaries
+
+1. **Together, 20–30 minutes:** approve the proposed contract and examples; freeze model settings, failure policy and ownership. Create only shared schemas/config and fixtures first.
+2. **Teammate 1:** `core/{schemas,llm,sandbox}.py`, Docker/dependency setup, and `agents/baseline.py`. Build a thin usable client/sandbox early; A1 itself should stay small.
+3. **Teammate 2:** `agents/{react,memory,prompts}.py`; implement A2 against the fixtures, then add A3 as an optional memory strategy after A2 integrates. Keep prompt changes coordinated with teammate 1.
+4. **Teammate 3:** `evaluation/{dataset,evaluator,runner,metrics}.py`, pinned upstream assets, and `experiments/pilot.json`; exercise runner/scorer using fake AgentResults while infrastructure is built.
+5. **Integrate before expanding:** one non-pilot question through A1/A2 and scoring, then A3; verify error recovery with a deterministic fixture. Freeze the manifest and complete the core across all three before optional extensions.
+
+Use the file tree above; do not add a web service, framework or persistent storage. Names remain unassigned. Shared contracts have one owner (teammate 1); changes require notifying the other two. If A3 misses the presentation cutoff, report A1/A2 explicitly as an incomplete pilot rather than calling the three-architecture MVP complete.
+
+
+### DABench compatibility boundary — December 6, 2026
+
+The user confirmed `gemini-3.5-flash-lite`. Recommended contract boundary: reuse DA-Agent's benchmark records and prediction export format; keep our execution/action/result contracts independent of its agent framework.
+
+- Load `data/da-dev-questions.jsonl` without renaming its fields: `id`, `question`, `concepts`, `constraints`, `format`, `file_name`, `level`. Retain IDs and selection metadata in the runner. Render `question`, `constraints`, `format`, and the resolved sandbox CSV path into the common task packet, with the same proposed metadata/sample for every architecture. Preserve the structured source record even though the current agent interface accepts rendered text.
+- Resolve `file_name` against `data/da-dev-tables/`; mount only the associated CSV read-only. These are upstream paths; our local copy can live under `data/dabench/`.
+- Load `data/da-dev-labels.jsonl` separately for scoring, joining by `id`. `common_answers` never enters prompts, dataset metadata, or sandbox mounts.
+- Export one JSONL predictions file per architecture/trial with exactly the compatible fields `{"id": 0, "response": "@answer_name[value]"}`. Keep richer AgentResults and traces in separate run artifacts linked by run/architecture/trial/question ID. Emit an empty response for a failed prediction, while our scoring adapter explicitly counts that question as incorrect rather than inheriting upstream's omission.
+- Do not adopt upstream `pipeline/activities/eval.py` as our runner: our runner controls Gemini calls, shared budgets, metrics and A1/A2/A3 dispatch. Reference its integration only as needed.
+- Do not use API-based `reformat.py` in the scored pilot. It adds inference and possible answer changes outside the agent's budget, especially violating A1's one-call baseline. Require benchmark formatting directly and use the same deterministic extraction for all architectures.
+
+This reuses the benchmark's external input/output contract without coupling our internal `execute`/`final`, `ExecutionResult`, or `AgentResult` schemas to InfiAgent orchestration. Those internal schemas remain the proposals above until team agreement.
+
+### Starter scaffold implemented — December 6, 2026
+
+Added the agreed package layout and standard-library dataclass contracts in
+`core/schemas.py`, plus strict A1/A2 JSON action parsing and common task rendering.
+No third-party dependency is required to import or test the starter contracts.
+`ModelClient`, `Sandbox`, and `Agent` are structural protocols; A1 and A2/A3 run
+methods deliberately raise `NotImplementedError` until implemented. Runtime
+validation of model actions happens in `parse_action`; dataclass type annotations
+alone are not runtime validation of benchmark/provider data.
+
+Token usage is nested under `usage` in ModelResponse and AgentResult; execution
+counts use `execution_calls`. Aggregation preserves an unknown field if any
+attempt lacks it. AgentResult exports upstream-compatible predictions, with empty
+responses for failures. The scoring adapter still needs implementation to retain
+those failures. A3 memory validation, dependency/image pins, Dockerfile, provider
+client, sandbox, benchmark assets and evaluation remain implementation tasks.
+`config.json` and the pilot manifest explicitly remain unfrozen. Contract tests
+cover malformed actions, missing usage, failure exports and shared task rendering.

@@ -1,0 +1,9 @@
+[project]
+name = "data-analysis-agent-comparison"
+version = "0.1.0"
+description = "Controlled A1/A2/A3 comparison on InfiAgent-DABench"
+requires-python = ">=3.11"
+dependencies = []
+
+# Pin google-genai and sandbox dependencies during infrastructure implementation.
+# Starter contracts/tests use only the standard library.
