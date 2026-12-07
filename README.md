@@ -193,3 +193,60 @@ call counts and ordered traces. Correctness belongs exclusively to evaluation.
 Unknown token counts/costs remain null. Store richer results separately from
 DABench-compatible `id`/`response` exports, one prediction file per architecture
 and trial. Failed predictions export empty responses and must still be scored.
+
+## A2 ReAct
+
+`ReactAgent` now implements the execution-feedback loop using the shared client
+and sandbox. Pass a rendered task packet (question, constraints, answer format,
+sandbox paths and shared metadata) and approved host CSV paths:
+
+```python
+import json
+from agents.react import ReactAgent
+from core.llm import VertexModelClient
+from core.sandbox import DockerSandbox
+
+with open('config.json') as handle:
+    config = json.load(handle)
+# task is a TaskInput produced by the shared loader/renderer.
+with VertexModelClient() as client:
+    agent = ReactAgent(client, DockerSandbox(), config)
+    result = agent.run(task.question, task.files)
+    print(json.dumps(result.to_dict(), indent=2))
+```
+
+The example assumes the sandbox image/assets are prepared and `task` exists;
+it is not a standalone benchmark runner. A2 accepts at most six model calls and
+five executions under the current config, reserves the last model call for final,
+and requires an execution attempt before final. Errors become feedback within
+budget. Provider errors terminate without retry. Every run creates fresh history.
+Only explicit benchmark-formatted final answers complete the task; correctness
+is left to evaluation. Cost stays null until a verified pricing layer exists.
+A3 (`memory_enabled=True`) explicitly raises until memory is implemented.
+
+Run A2's deterministic tests with `python3 -m unittest tests.test_react -v`.
+They use scripted model/sandbox responses and make no paid API requests.
+
+### Run question 0 through A2 + Docker
+
+From the project root with Docker Desktop running:
+
+```sh
+uv sync
+# Only needed if the image has not already been built:
+docker build -t genai-sandbox:py311-v1 .
+# Docker/CSV preparation only, no Gemini calls:
+uv run python -m examples.check_react --question-id 0 --prepare-only
+# Live flow, up to six paid Gemini calls using existing ADC:
+uv run python -m examples.check_react --question-id 0
+```
+
+The command reads the local question and associated CSV, prepares dtypes and five
+sample rows in Docker, and runs the real A2 controller. It prints model actions,
+execution observations, and a summary; the full input/config/image ID/setup/result
+is saved to a unique `results/a2-smoke-q0-*.json`. Metadata preparation is one
+separate setup execution excluded from agent usage/latency, recorded separately.
+No labels are loaded. Completion does not establish correctness; question 0's
+expected answer is `@mean_fare[34.65]`. This is a development smoke test, not a
+scored pilot. Error-recovery behavior is tested deterministically by
+`python -m unittest tests.test_react -v`; an easy live question may not need repair.
