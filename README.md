@@ -705,3 +705,5 @@ New runs record `dabstep-evidence-v1`, `dabstep-react-v3`, and
 `lexical-prefetch-v2` behavior through version fields, prompts and harness hashes.
 Start fresh output directories. The evidence check applies equally with and
 without memory; rerun controls when measuring memory or prefetch benefits.
+
+[Run the interactive CSV demo](examples/ask_csv.md)
