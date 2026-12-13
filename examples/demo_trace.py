@@ -27,4 +27,10 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except FileNotFoundError as exc:
+        raise SystemExit(
+            f'Saved run artifact unavailable: {exc.filename}. '
+            'See docs/tutorial.md for the archive requirements and offline summary.'
+        ) from None

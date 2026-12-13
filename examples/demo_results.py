@@ -61,4 +61,10 @@ def make():
 
 
 if __name__ == '__main__':
-    print(make(), end='')
+    try:
+        print(make(), end='')
+    except FileNotFoundError as exc:
+        raise SystemExit(
+            f'Saved run artifact unavailable: {exc.filename}. '
+            'See docs/tutorial.md for the archive requirements and offline summary.'
+        ) from None

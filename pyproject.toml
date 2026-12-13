@@ -1,7 +1,7 @@
 [project]
 name = "data-analysis-agent-comparison"
 version = "0.1.0"
-description = "Controlled A1/A2/A3 comparison on InfiAgent-DABench"
+description = "DABstep agent evaluation and interactive CSV analysis"
 requires-python = ">=3.11"
 dependencies = ["google-genai==3.7.0"]
 

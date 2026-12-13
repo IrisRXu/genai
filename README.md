@@ -1,8 +1,11 @@
 # Data analysis agent comparison
 
-Starter scaffold for A1 (single-shot), A2 (ReAct), and A3 (ReAct + memory).
-See [design.md](design.md) and [spec.md](spec.md) for decisions and scope.
-The project now supports InfiAgent-DABench and an additional DABstep dev adapter.
+Compare one-shot Python, ReAct, planning, and verification on DABstep.
+The interactive CSV demo reuses the same model client, agent controller and Docker sandbox.
+
+- [Start here: setup, demo and reproduction](docs/tutorial.md)
+- [Development results and expansion estimate](reports/DABstep-demo-results.md)
+- [Repository rubric audit](docs/repository_audit.md)
 
 ## Starter checks
 
@@ -17,8 +20,7 @@ python3 -m unittest discover -s tests -v
 `core/llm.py` includes the shared `ModelClient` protocol and its concrete
 `VertexModelClient` implementation. `core/sandbox.py` implements `DockerSandbox`
 behind the shared `Sandbox` protocol. `agents/baseline.py` implements A1 through
-these two shared interfaces. The teammate's A2 ReAct implementation is also
-integrated; A3 and the general evaluation runner remain unimplemented.
+these two shared interfaces. A2 and A3–A5 are integrated. The benchmark-specific runners are the supported entry points.
 Deterministic scoring is implemented in `evaluation/evaluator.py`.
 Standalone checks can call Gemini or run handwritten code in Docker; the A1
 entry point below asks Gemini to generate the code itself.
