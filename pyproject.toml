@@ -7,3 +7,7 @@ dependencies = ["google-genai==3.7.0"]
 
 # Sandbox dependencies are pinned separately in sandbox-requirements.txt.
 # Starter contracts/tests use only the standard library.
+
+[project.optional-dependencies]
+analysis = ["matplotlib>=3.9,<3.12", "seaborn==0.13.2", "pandas>=2.2,<3"]
+notebook = ["ipykernel>=6,<8"]

@@ -15,7 +15,14 @@ Minimal offline checks also work with `python3 -m unittest discover -s tests -v`
 SDK checks skip if the pinned dependency is unavailable. CI runs the locked
 environment on Python 3.11 and 3.12. No CI step requests model inference.
 
-## Reproduce analysis from a fresh checkout
+## Reproduce the final comparisons
+
+Follow the [offline tutorial](tutorial.md) for the final development and
+full benchmark CSVs, plots and notebook. Run `python3 -m scripts.reproduce --tables-only`
+for a standard-library check. Input provenance and scoring limits are
+[documented here](../reports/inputs/README.md).
+
+## Earlier single-run analyzer
 
 ```sh
 uv run --locked python -m scripts.analyze_report reports/dabstep_a1_dev10_20261207.json
@@ -31,13 +38,7 @@ scored DABstep reports; unscored default-split runs are deliberately rejected.
 The historical first A1 dev10 report yields 3/10 correct and 10/10 completed,
 88,584 tokens and 63.59 seconds summed latency. The later demo report describes
 different trials and must not be combined with it as if it were the same run.
-`examples/demo_results.py` and the existing local `scripts/plot_dev10.py` require
-ignored local run directories; they are not the portable reproduction path.
-An executed companion notebook is available at
-[`notebooks/report_analysis.ipynb`](../notebooks/report_analysis.ipynb), including
-the same metrics and failure counts. Its code uses only the standard library and
-the local analyzer. Open it in a Jupyter-capable editor using the project Python
-kernel, or use the CLI above without installing a notebook interface.
+The historical replay tools still require ignored run directories.
 
 ## Reproduce a live experiment
 
@@ -119,5 +120,5 @@ hardware can behave differently. Fixture: header `a,b,c`, followed by
 | Manifest changed on resume | Use the original code/config/assets, or create a separately named new trial. Do not edit the manifest to bypass the check. |
 | `invalid_answer` despite successful Python | Inspect the trace. A2+ DABstep requires one valid `DABSTEP_RESULT` envelope and a matching final answer. |
 | Timeout/output truncation | Inspect recorded stderr and timeout/truncation flags. Simplify generated computation or change budgets only for a new documented condition. |
-| Demo/chart files missing | Those commands need ignored raw artifacts. Use the committed report analyzer for offline review. |
+| Demo/chart files missing | Use the offline tutorial to regenerate plots. Historical replay commands require local traces. |
 | Analyzer rejects report | Supply a scored DABstep report with one row/task/architecture and consistent saved counts; never remove failures to make validation pass. |

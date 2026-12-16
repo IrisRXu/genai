@@ -1,5 +1,7 @@
 # Repository rubric audit
 
+> Historical review. See the [current tutorial](tutorial.md) and [final results](../reports/inputs/README.md) for updated coverage and reproduction instructions.
+
 Reviewed against the seven GitHub repository criteria on page 8 of the
 COMS E6998-007 final project deliverables. This audit applies to the supplied
 repository export and the corrections packaged with it.

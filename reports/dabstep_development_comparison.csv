@@ -2,7 +2,9 @@ condition,correct,total,easy_correct,easy_total,hard_correct,hard_total,complete
 A1,3,10,1,3,2,7,9,10,88233,exact,42,0.015
 A2,3,10,1,3,2,7,8,36,421528,exact,123,0.059
 A2+memory,4,10,1,3,3,7,10,32,528614,exact,110,0.052
-A3,1,10,,,,,,52,747000,rounded,,
+A3,1,10,1,3,0,7,4,52,747387,exact,200,0.305
 A4,2,10,1,3,1,7,8,39,394134,exact,147,0.080
 A4+memory,3,10,1,3,2,7,7,40,604000,exact,133,0.081
 A5+memory,2,10,1,3,1,7,7,47,712371,exact,148,0.130
+A6+memory,4,10,1,3,3,7,8,53,573103,exact,191,0.062
+A6+memory+domain-tools,8,10,2,3,6,7,10,47,499838,exact,98,0.022

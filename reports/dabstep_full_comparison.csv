@@ -1,0 +1,5 @@
+condition,easy_percent,hard_percent,hard_correct,hard_total,easy_correct,easy_total,correct,total,overall_percent
+A1,75.00,15.61,59,378,54,72,113,450,25.11
+A2+memory,77.78,28.04,106,378,56,72,162,450,36.00
+A4+memory,73.61,24.34,92,378,53,72,145,450,32.22
+A6+memory+domain-tools,88.89,55.56,210,378,64,72,274,450,60.89

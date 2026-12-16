@@ -1,5 +1,7 @@
 # Rubric coverage review
 
+> Historical review. See the [current tutorial](tutorial.md) and [final results](../reports/inputs/README.md) for updated coverage and reproduction instructions.
+
 Reviewed December 13, 2026. The rubric totals **30 points**. This is an evidence
 map, not a guarantee of the instructor's score. The code and offline workflow
 cover most criteria; the qualifications below remain material to submission.

@@ -1,4 +1,49 @@
-# Run the demo and reproduce the evaluation
+# Reproduce the results and run the demo
+
+## 1. Rebuild the tables and charts offline
+
+From the repository root, Python 3.11+ alone can rescore all development
+attempts and reconstruct the full benchmark table.
+
+```sh
+python3 -m scripts.reproduce --tables-only
+```
+
+For plotting, install uv with `python3 -m pip install uv` if needed.
+Install the locked packages once while online. Then disconnect if desired.
+
+```sh
+uv sync --locked --extra analysis
+uv run --offline --no-sync python -m scripts.reproduce
+uv run --offline --no-sync python -m unittest discover -s tests
+```
+
+Expect 113, 162, 145 and 274 correct out of 450. Inspect the
+[development charts](../reports/dev10-figures/dev10-comparison.png) and
+[full accuracy chart](../figures/full_accuracy.png). The [input notes](../reports/inputs/README.md)
+explain the limits of reproducing hosted scores. Font rendering can vary by platform.
+The [architecture diagram](../figures/a6.svg) is a static design illustration.
+Its [source](../figures/a6.mmd) can be rendered locally with a preinstalled
+Mermaid CLI and browser using `mmdc -i figures/a6.mmd -o figures/a6.svg`.
+
+For interactive analysis, run `uv sync --locked --extra analysis --extra notebook`,
+open [report_analysis.ipynb](../notebooks/report_analysis.ipynb) in a Jupyter
+editor, select the repository's .venv Python kernel and run all cells.
+No cloud account, Docker or inference is needed. Use `--no-sync` for later
+uv runs to keep optional packages installed.
+
+## 2. Preview the CSV demo without credentials
+
+```sh
+uv run --offline --no-sync python -m examples.ask_csv --architecture A3 --csv data/dabench/da-dev-tables/titanic.csv --question "How many passengers in third class survived?" --constraints "Count Pclass = 3 and Survived = 1." --prepare-only
+```
+
+Expect a task preview with 891 rows. This only prepares inputs.
+
+## 3. Optional live setup (billable)
+
+Set `project` in your local `config.json` to your own billing project **before**
+running the provider check. Keep private settings and credentials out of Git.
 
 Run commands from the repository root. Install Python 3.11+, uv, Docker with
 Linux containers, and the Google Cloud CLI. Allow Docker at least one CPU and
@@ -7,7 +52,6 @@ running live experiments. A Google Cloud project with billing and Vertex model
 access is needed for live requests. Offline tests and input previews need no
 cloud credentials.
 
-## Setup
 
 ```sh
 uv sync --locked
@@ -18,7 +62,6 @@ gcloud auth application-default login
 uv run python -m examples.check_vertex
 ```
 
-Set `project` in your local `config.json` to your Google Cloud project ID.
 Use [config.example.json](../config.example.json) as a shareable settings reference.
 Keep Application Default Credentials outside the repo. The
 checked-in model identifier is `gemini-3.5-flash-lite`, location `global`.
@@ -26,7 +69,7 @@ The Vertex smoke test makes one paid request. Docker is built from the pinned
 base image and packages. Architecture-specific builds can have different image
 IDs. Keep the same ID across conditions within a new comparison.
 
-## Interactive CSV
+## 4. Interactive CSV
 
 ```sh
 uv run python -m examples.ask_csv --architecture A3 --csv data/dabench/da-dev-tables/titanic.csv
@@ -44,7 +87,7 @@ and account. For a temporary 429, pause concurrent runs and space out retries.
 For a DNS failure after switching networks, verify connectivity before
 retrying. The benchmark runner uses one provider attempt per model call.
 
-## DABstep development comparison
+## 5. DABstep development comparison
 
 ```sh
 uv run python -m scripts.fetch_dabstep
@@ -77,42 +120,51 @@ generation settings, image ID, input hashes, prompts and memory configuration.
 The original scorer's numeric extraction can miss a sign difference. Review
 the separately recorded sign diagnostic on numerical tasks.
 
-## Results and reproduction limits
+## 6. Run A6 with memory and domain tools
 
-The repository includes the [development and pilot tables](../reports/DABstep-demo-results.md),
-the earlier A1 dev predictions, and the selection manifests. The later
-comparison uses a separate A1 run from the earlier A1-only report. Use the
-same comparison run for all metrics in one table.
-
-`python -m examples.demo_results` regenerates the published table when the
-original local run directories are present. `python -m examples.demo_trace`
-replays a saved case. The distributed repository snapshot omits the ignored raw
-run directories and exact historical memory snapshot. Obtain those from the
-team's experiment machine to regenerate the published tables and replays
-without new inference. Fresh runs verify the workflow, with outputs subject to
-provider variation. See the [original demo guide](../reports/DABstep-demo-guide.md)
-for the historical folder names and expansion commands.
-
-The 30 default-split pilot records completion and resource use. Refer to
-`experiments/dabstep_manipulation30.json` for its frozen selection. The 420-task
-selection completes coverage when assembled with the 30 pilot predictions.
-The uploaded snapshot contains no hosted score receipt. Keep default-split
-completion separate from answer accuracy.
-
-The published cost estimates use USD 0.30 per million uncached input tokens
-and USD 2.50 per million output tokens, including reported thinking tokens.
-Actual billing can differ. The ten-question comparison reported roughly
-0.015–0.130 USD per correct answer where estimated. The CSV demo uses up to
-six model requests per question. [Provider pricing](https://cloud.google.com/model-garden/pricing)
-
-For offline analysis of the shared aggregates, run:
+After fetching the context files and running the memory builder above, copy the
+printed seven-record snapshot path into the variable below. Use the same
+snapshot and sandbox image for all conditions. The preview checks input hashes
+and should report A6+memory+domain-tools, ten IDs, a cap of 60 calls and zero
+calls made.
 
 ```sh
-uv run python -m examples.summarize_dabstep
+SNAPSHOT="/replace/with/printed/snapshot/path"
+uv run python -m examples.run_dabstep --architecture A6 --domain-tools --memory-snapshot "$SNAPSHOT" --task-id 5 49 70 1273 1305 1464 1681 1753 1871 2697 --prepare-only
 ```
 
-The [comparison CSV](../reports/dabstep_development_comparison.csv) transcribes
-the six rows from the saved demo summary and A3's accuracy, calls and rounded
-token count from the final slides. Empty fields are absent from those sources.
-This command reproduces the summary and comparison directly from those archived
-aggregates. Use the raw report generator to recompute aggregates from attempts.
+For **paid inference**, run the following command. Omit `--domain-tools` and
+choose a different directory to evaluate the predicate-only version.
+
+```sh
+uv run python -m examples.run_dabstep --architecture A6 --domain-tools --memory-snapshot "$SNAPSHOT" --task-id 5 49 70 1273 1305 1464 1681 1753 1871 2697 --output-dir result/dabstep/my-a6-dev
+```
+
+Inspect `report.json` and `summary.csv` in that directory. The historical run
+scored 8/10. As examples, task 70 returned the correct `Not Applicable`, while
+task 49 returned `A. NL` instead of `B. BE` because both scripts used fraud
+totals instead of rates. See the [case analysis](../reports/DABstep-A6-smoke.md).
+
+To preview the 450-question selection, use the following command.
+
+```sh
+uv run python -m examples.run_dabstep --architecture A6 --domain-tools --memory-snapshot "$SNAPSHOT" --selection experiments/dabstep_full450.json --prepare-only
+```
+
+Removing `--prepare-only` and adding `--output-dir result/dabstep/my-a6-full`
+allows up to 2,700 **billable** model calls. The historical run used 2,188
+calls and cost an estimated USD 8.61 at the [report rates](../reports/inputs/README.md).
+The default split requires external scoring. Completion does not measure accuracy.
+For the full baselines, omit `--domain-tools`, change the architecture to A2 or
+A4 and keep memory. For A1 also omit `--memory-snapshot`. Use separate outputs.
+
+## Reproduction limits and recovery
+
+If interrupted, repeat the same command and output path with identical inputs.
+If the manifest differs, use a new directory. Fresh results can vary with the
+provider, prompts, helper revisions and image. The original full run used
+[batched execution](../examples/full_a6.py) with historical snapshot and
+image hashes. The general runner above accepts a locally built snapshot.
+Full historical traces and exact sandbox images are outside Git. Use
+[offline inputs](../reports/inputs/README.md) to reproduce the paper's numbers
+or [troubleshooting](reproduction.md#troubleshooting) for live setup issues.

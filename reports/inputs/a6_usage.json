@@ -1,0 +1,21 @@
+{
+  "condition": "A6+memory+domain-tools",
+  "total": 450,
+  "statuses": {
+    "completed": 419,
+    "execution_error": 31
+  },
+  "completed_by_level": {
+    "hard": 347,
+    "easy": 72
+  },
+  "accuracy": null,
+  "model_calls": 2188,
+  "execution_calls": 1165,
+  "known_usage": {
+    "input_tokens": 22256337,
+    "output_tokens": 773440,
+    "total_tokens": 23029777
+  },
+  "submission_sha256": "ba6e2b35cbf973fa93824ae77f4a66ba199577e7274fe575f31ba37dd6772cff"
+}

@@ -21,3 +21,8 @@ jobs:
         run: uv run --locked python -m unittest discover -s tests -v
       - name: Reproduce committed report summary
         run: uv run --locked python -m scripts.analyze_report reports/dabstep_a1_dev10_20261207.json
+      - name: Rebuild tables and figures without inference
+        run: |
+          uv sync --locked --extra analysis
+          uv run --offline --no-sync python -m scripts.reproduce
+          git diff --exit-code -- reports/dabstep_development_comparison.csv reports/dabstep_full_comparison.csv

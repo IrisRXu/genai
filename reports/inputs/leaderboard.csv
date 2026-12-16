@@ -1,0 +1,5 @@
+condition,easy_percent,hard_percent
+A1,75.00,15.61
+A2+memory,77.78,28.04
+A4+memory,73.61,24.34
+A6+memory+domain-tools,88.89,55.56
