@@ -4,6 +4,8 @@ How much accuracy does each additional planning, verification or tool step buy?
 We compare six Python workflows, from one-shot generation to two independently
 executed solutions with shared domain functions.
 
+[Offline analysis](#reproduce-the-paper-without-api-calls) · [Live setup](#live-vertex-ai-setup) · [CSV demo](#run-the-csv-demo) · [Full API runs](#run-all-450-questions-with-vertex-ai)
+
 ## Reproduce the paper without API calls
 
 Run from a clone with Python 3.11+ and [uv](https://docs.astral.sh/uv/).
@@ -39,18 +41,101 @@ The offline analysis rescores 90 public development predictions and reconstructs
 overall benchmark accuracy from archived leaderboard split percentages. Hidden
 labels are unavailable. The full comparison changes tools and coordination together.
 
-## Try the CSV demo
+## Live Vertex AI setup
 
-Preview the bundled sample locally. Remove `--prepare-only` only after following
-the [live setup](docs/tutorial.md) for Docker and paid Vertex AI access.
+Use Python 3.11+, uv, Docker with Linux containers, and the Google Cloud CLI.
+Run the commands below from the repository root in Bash or zsh. Start Docker
+and set `project` in your local `config.json` to **your own Google Cloud project**
+with billing enabled and Vertex AI model access. See [example settings](config.example.json).
+The experiments used `gemini-3.5-flash-lite` in `global`. Keep credentials outside Git.
 
 ```sh
-uv run --offline --no-sync python -m examples.ask_csv --architecture A3 --csv data/dabench/da-dev-tables/titanic.csv --prepare-only
+uv sync --locked --extra analysis
+docker version
+docker build -t genai-sandbox:py311-v1 .
+gcloud auth application-default login
 ```
 
-Enter `How many passengers in third class survived?` and the constraint
-`Count Pclass = 3 and Survived = 1.` Preview shows metadata for 891 rows.
-The expected live answer is 119.
+Optional connectivity check (one **paid** request). Expect a response containing `4`.
+
+```sh
+uv run --no-sync python -m examples.check_vertex
+```
+
+## Run the CSV demo
+
+After [live setup](#live-vertex-ai-setup), launch the interactive CLI.
+Each question can use up to six **billable** model calls. The model receives
+metadata, sample rows and execution output. Only use data you can share.
+
+```sh
+uv run --no-sync python -m examples.ask_csv --architecture A3 --csv data/dabench/da-dev-tables/titanic.csv
+```
+
+Enter the following at the two prompts. Press Enter to skip optional constraints.
+
+```text
+Question: How many passengers in third class survived?
+Constraints (Enter to skip): Count Pclass = 3 and Survived = 1.
+```
+
+Expected output is `Answer: 119`, followed by model calls, Python runs and elapsed
+time. Replace the CSV path to ask about your own data. Use A2 for ReAct or A3
+for inline planning. For a local preview without Docker or API calls, run this
+noninteractive version with `--prepare-only`. It shows the 891-row input metadata.
+
+```sh
+uv run --no-sync python -m examples.ask_csv --architecture A3 --csv data/dabench/da-dev-tables/titanic.csv --question "How many passengers in third class survived?" --constraints "Count Pclass = 3 and Survived = 1." --prepare-only
+```
+
+## Run all 450 questions with Vertex AI
+
+**1. Prepare shared inputs.** After [live setup](#live-vertex-ai-setup), download
+and verify the pinned data, then build one Docker-tested memory snapshot.
+Keep the same terminal open so the variables remain available. These commands
+make no model calls.
+
+```sh
+uv run --no-sync python -m scripts.fetch_dabstep
+uv run --no-sync python -m scripts.fetch_dabstep --verify-only
+SELECTION=experiments/dabstep_full450.json
+SNAPSHOT=$(uv run --no-sync python -m scripts.build_dabstep_memory | uv run --no-sync python -c 'import json, sys; print(json.load(sys.stdin)["snapshot"])')
+echo "$SNAPSHOT"
+```
+
+**2. Check the selection for free.** Confirm the snapshot path above is present.
+The preview should report `A6+memory+domain-tools`, 450 task IDs, a cap of
+2,700 calls and zero calls made.
+
+```sh
+uv run --no-sync python -m examples.run_dabstep --architecture A6 --selection "$SELECTION" --memory-snapshot "$SNAPSHOT" --domain-tools --prepare-only
+```
+
+**3. Launch paid runs.** Run any line individually or all four in sequence.
+A1 allows 450 model calls. A2, A4 and A6 allow up to 2,700 each, for a combined
+ceiling of **8,550 calls**. The historical A6 run used 2,188 calls at an
+estimated USD 8.61. Actual charges vary. All four commands use the same
+450 questions. Only A6 enables domain tools.
+
+```sh
+uv run --no-sync python -m examples.run_dabstep --architecture A1 --selection "$SELECTION" --output-dir result/dabstep/full-A1
+uv run --no-sync python -m examples.run_dabstep --architecture A2 --selection "$SELECTION" --memory-snapshot "$SNAPSHOT" --output-dir result/dabstep/full-A2-memory
+uv run --no-sync python -m examples.run_dabstep --architecture A4 --selection "$SELECTION" --memory-snapshot "$SNAPSHOT" --output-dir result/dabstep/full-A4-memory
+uv run --no-sync python -m examples.run_dabstep --architecture A6 --selection "$SELECTION" --memory-snapshot "$SNAPSHOT" --domain-tools --output-dir result/dabstep/full-A6-tools
+```
+
+**4. Inspect and score.** Each output folder contains `run_manifest.json`,
+per-task traces, `report.json` with completion and usage, and a prediction
+file such as `A6-predictions.jsonl`. Submit predictions to the
+[DABstep leaderboard](https://huggingface.co/spaces/adyen/DABstep) for scoring.
+Local accuracy is `null` because the default split has hidden labels.
+New runs do not update the archived paper results. The same settings can
+produce different answers across runs.
+
+To resume an interrupted run, repeat its command with the same code, data,
+snapshot, settings and output directory. For a fresh trial, change the output
+directory. See the [tutorial](docs/tutorial.md) for a smaller labeled run and
+[troubleshooting](docs/reproduction.md#troubleshooting) for common failures.
 
 ## Repository guide
 
