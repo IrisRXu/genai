@@ -16,3 +16,14 @@ data/dabstep/context/
 .DS_Store
 data/dabench/*
 !data/dabench/README.md
+
+# Local paper sources and compiled documents
+*.tex
+*.pdf
+*.aux
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Notebook editor state
+.ipynb_checkpoints/

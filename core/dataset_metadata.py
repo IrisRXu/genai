@@ -13,7 +13,9 @@ def csv_metadata(path: str | Path) -> str:
     samples = []
     with Path(path).open(encoding='utf-8-sig', newline='') as handle:
         reader = csv.reader(handle)
-        headers = next(reader)
+        headers = next(reader, None)
+        if headers is None or not headers:
+            raise ValueError('CSV must contain a nonempty header row')
         types = [set() for _ in headers]
         count = 0
         for row in reader:
@@ -25,7 +27,9 @@ def csv_metadata(path: str | Path) -> str:
             if len(samples) < 5:
                 samples.append(row)
             for kinds, value in zip(types, row):
-                if value == '':
+                # Once text is seen it dominates the final type. Avoid two
+                # failed numeric conversions for every remaining text cell.
+                if value == '' or 'text' in kinds:
                     continue
                 try:
                     int(value)

@@ -11,6 +11,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from agents.multi_agent import MultiAgent, VERSION as MULTI_VERSION, INSTRUCTIONS as MULTI_INSTRUCTIONS
 from agents.baseline import BaselineAgent
 from agents.react import ReactAgent
 from agents.planner import PLANNER_VERSION, PLANNER_INSTRUCTIONS
@@ -53,11 +54,13 @@ def execution_recovery(result):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task-id', nargs='+', help='Default: the three preregistered hard tasks')
-    parser.add_argument('--architecture', choices=('A1', 'A2', 'A3', 'A4', 'A5', 'both', 'all'), default='A1',
-                        help='A1 default; both=A1/A2, all=A1/A2/A3; A4=dedicated planner, A5=planner/coder/verifier')
+    parser.add_argument('--architecture', choices=('A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'both', 'all'), default='A1',
+                        help='A1 default; both=A1/A2, all=A1/A2/A3; A4=dedicated planner, A5=planner/coder/verifier, A6=independent execution')
+    parser.add_argument('--domain-tools', action='store_true',
+                        help='A6 only: retrieve and expose local fee analysis tools in the sandbox')
     parser.add_argument('--prepare-only', action='store_true', help='Verify/render shared input; no API or Docker calls')
     parser.add_argument('--output-dir', type=Path, help='Existing matching directory resumes missing attempts only')
-    parser.add_argument('--memory-snapshot', type=Path, help='Frozen memory for A2/A3/A4; A1 remains unchanged')
+    parser.add_argument('--memory-snapshot', type=Path, help='Frozen memory for A2 through A6; A1 remains unchanged')
     parser.add_argument('--memory-kinds', nargs='+', choices=KINDS,
                         help='Runtime category ablation; requires --memory-snapshot')
     parser.add_argument('--no-memory-prefetch', action='store_true',
@@ -65,6 +68,8 @@ def main():
     parser.add_argument('--selection', type=Path, help='Frozen default-split task selection JSON')
     parser.add_argument('--sandbox-image', help='Override Docker image tag or ID')
     args = parser.parse_args()
+    if args.domain_tools and args.architecture != 'A6':
+        parser.error('--domain-tools requires --architecture A6')
     selection = json.loads((ROOT / 'experiments/dabstep_dev.json').read_text())
     split = 'dev'
     if args.selection:
@@ -83,7 +88,7 @@ def main():
     if (args.memory_kinds or args.no_memory_prefetch) and not args.memory_snapshot:
         parser.error('Memory options require --memory-snapshot')
     if args.memory_snapshot and architectures == ['A1']:
-        parser.error('Memory requires A2, A3 or A4; A1 is the unchanged one-shot baseline')
+        parser.error('Memory requires A2 through A6; A1 is the unchanged one-shot baseline')
     config = json.loads((ROOT / 'config.json').read_text())
     files, context, manifest = prepare_context()
     if args.selection and selection['revision'] != manifest['revision']:
@@ -94,6 +99,8 @@ def main():
                           auto_retrieve=not args.no_memory_prefetch) if args.memory_snapshot else None)
     memory_config = memory.configuration() if memory else None
     conditions = {a: a + ('+memory' if memory and a != 'A1' else '') for a in architectures}
+    if args.domain_tools:
+        conditions['A6'] += '+domain-tools'
     packets = {i: render_task(tasks[i], context) for i in ids}
     cap = len(ids) * sum(config['a1']['max_llm_calls'] if a == 'A1' else config['react']['max_llm_calls'] for a in architectures)
     if args.prepare_only:
@@ -124,12 +131,17 @@ def main():
         'agents/semantic_verifier.py', 'agents/dabstep_verification.py', 'agents/dedicated_planner.py',
         'examples/run_dabstep.py', 'vendor/dabstep/scorer.py',
     ]
+    if 'A6' in architectures:
+        harness.extend(['agents/multi_agent.py', 'memory_assets/range_predicates.py'])
+    if args.domain_tools:
+        harness.append('memory_assets/fee_tools.py')
     frozen = {
         'evidence_policy': EVIDENCE_POLICY if any(a != 'A1' for a in architectures) else None,
-        'react_prompt_version': dabstep_prompts.REACT_PROMPT_VERSION if any(a != 'A1' for a in architectures) else None,
+        'react_prompt_version': dabstep_prompts.REACT_PROMPT_VERSION if set(architectures) - {'A1', 'A6'} else None,
         'memory': memory_config, 'conditions': conditions,
         'planner_policy': PLANNER_VERSION if 'A3' in architectures else None,
-        'dedicated_planner_policy': dedicated_planner.VERSION if set(architectures) & {'A4', 'A5'} else None,
+        'multi_agent_policy': MULTI_VERSION if 'A6' in architectures else None,
+        'dedicated_planner_policy': dedicated_planner.VERSION if set(architectures) & {'A4', 'A5', 'A6'} else None,
         'semantic_review_policy': semantic_verifier.VERSION if 'A5' in architectures else None,
         'benchmark': 'DABstep', 'split': split, 'selection': selection,
         'task_ids': ids, 'architectures': architectures, 'run_order': order,
@@ -145,9 +157,11 @@ def main():
                                 'A2': dabstep_prompts.REACT + (MEMORY_INSTRUCTIONS if memory else ''),
                                 'A3': dabstep_prompts.REACT + PLANNER_INSTRUCTIONS + (MEMORY_INSTRUCTIONS if memory else ''),
                                 'A4': dabstep_prompts.REACT + (MEMORY_INSTRUCTIONS if memory else '')},
-        'dedicated_planner_instruction': dedicated_planner.INSTRUCTIONS if set(architectures) & {'A4', 'A5'} else None,
+        'dedicated_planner_instruction': dedicated_planner.INSTRUCTIONS if set(architectures) & {'A4', 'A5', 'A6'} else None,
         'task_packets': packets,
     }
+    if 'A6' in architectures:
+        frozen['system_instructions']['A6'] = MULTI_INSTRUCTIONS
     # JSON round trip normalizes the tuple run-order before resume comparison.
     frozen = json.loads(json.dumps(frozen))
     manifest_path = directory / 'run_manifest.json'
@@ -161,6 +175,7 @@ def main():
     if missing:
         with VertexModelClient() as client:
             agents = {
+                'A6': MultiAgent(client, sandbox, config, memory, domain_tools=args.domain_tools),
                 'A1': BaselineAgent(client, sandbox, config,
                                     system_instruction=dabstep_prompts.BASELINE,
                                     answer_validator=dabstep_prompts.validate_stdout),
@@ -261,10 +276,11 @@ def main():
         }
     assert sum(r['llm_calls'] for r in scores) <= cap
     report = {'planner_policy': PLANNER_VERSION if 'A3' in architectures else None,
-        'dedicated_planner_policy': dedicated_planner.VERSION if set(architectures) & {'A4', 'A5'} else None,
+        'multi_agent_policy': MULTI_VERSION if 'A6' in architectures else None,
+        'dedicated_planner_policy': dedicated_planner.VERSION if set(architectures) & {'A4', 'A5', 'A6'} else None,
               'memory': memory_config, 'conditions': conditions,
               'evidence_policy': EVIDENCE_POLICY if any(a != 'A1' for a in architectures) else None,
-              'react_prompt_version': dabstep_prompts.REACT_PROMPT_VERSION if any(a != 'A1' for a in architectures) else None,
+              'react_prompt_version': dabstep_prompts.REACT_PROMPT_VERSION if set(architectures) - {'A1', 'A6'} else None,
               'benchmark': 'DABstep', 'split': 'dev', 'task_ids': ids, 'summary': summary,
               'scores': scores, 'estimated_cost_usd': None,
               'scorer_caveat': 'Official scorer preserved verbatim; its numeric extraction ignores minus signs. Numeric sign/error diagnostics are separate and do not replace official scores.',

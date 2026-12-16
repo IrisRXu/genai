@@ -1,0 +1,23 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial","fontSize":"17px","lineColor":"#50677b","edgeLabelBackground":"#ffffff"},"flowchart":{"curve":"rounded","nodeSpacing":24,"rankSpacing":32,"padding":11,"htmlLabels":true}}}%%
+flowchart TB
+ I["<b>Shared inputs</b><br/>Question · Manual · Data profile<br/>Frozen memory · Retrieved domain tools"]:::navy
+ I --> D["<b>Domain agent</b><br/>Metric, population, sources,<br/>rules and missing information"]
+ D --> P["<b>Planner</b><br/>Define computation steps"]
+ P --> C["<b>Coder</b><br/>Implement the plan"]
+ I --> V["<b>Blind verifier</b><br/>Write an independent script<br/>using shared inputs only"]:::teal
+ C --> X["<b>1 · Python execution A</b><br/>Isolated sandbox"]
+ V --> Y["<b>2 · Python execution B</b><br/>Isolated sandbox"]:::teal
+ X & Y --> R["<b>Router</b> · Compare execution results<br/>Shared limit of 6 calls and 5 executions"]:::navy
+ R -->|Execution error| B["<b>Branch repair</b><br/>Retry failed scripts only<br/>Alternate if both fail"]:::warm
+ B -->|Retry results| R
+ R -->|Exact match| F(["<b>Final answer</b>"]):::teal
+ R -->|Disagreement| A["<b>Adjudicator</b><br/>Inspect both scripts and outputs"]:::warm
+ A -->|Select answer| F
+ A --> E["Execute correction"]
+ E --> F
+ R -->|Budget exhausted| L["<b>Fallback order</b><br/>Supported coder answer<br/>then verifier answer<br/>otherwise record failure"]:::gray
+ classDef default fill:#eaf3fc,stroke:#296494,color:#173a59
+ classDef navy fill:#183d5b,stroke:#183d5b,color:#fff
+ classDef teal fill:#e0f5ef,stroke:#218373,color:#104e47
+ classDef warm fill:#fff1e6,stroke:#ce642a,color:#763811
+ classDef gray fill:#f2f4f6,stroke:#8596a3,color:#273f51

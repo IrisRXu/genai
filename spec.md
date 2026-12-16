@@ -1,5 +1,10 @@
 # Spec: Data Analysis Agent Architecture Comparison
 
+> Historical proposal and chronological implementation notes. Unchecked boxes
+> below are the original acceptance checklist, not a current test report.
+> See [rubric coverage](docs/rubric.md) for the December 13, 2026 review and
+> [reproduction guide](docs/reproduction.md) for current setup and limitations.
+
 Team: three teammates; individual assignments to be confirmed.
 
 ## Overview

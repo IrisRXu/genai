@@ -1,11 +1,70 @@
 # Data analysis agent comparison
 
-Compare one-shot Python, ReAct, planning, and verification on DABstep.
-The interactive CSV demo reuses the same model client, agent controller and Docker sandbox.
+Compare six Python data analysis workflows on DABstep, from one-shot generation
+and ReAct to planning, verification, and multi-agent analysis with domain tools.
+The repository also supports InfiAgent-DABench and an interactive CSV demo.
 
-- [Start here: setup, demo and reproduction](docs/tutorial.md)
-- [Development results and expansion estimate](reports/DABstep-demo-results.md)
-- [Repository rubric audit](docs/repository_audit.md)
+- [Setup and tutorial](docs/tutorial.md) · [Interactive CSV demo](examples/ask_csv.md)
+- [System design](design.md) · [Specification](spec.md) · [A6 implementation](agents/multi_agent.py)
+- [Development results and expansion estimate](reports/DABstep-demo-results.md) · [Repository rubric audit](docs/repository_audit.md)
+- [Reproduction guide](docs/reproduction.md) · [Report analysis notebook](notebooks/report_analysis.ipynb)
+
+## DABstep results
+
+Across 450 questions, A6 with memory and domain tools achieved 60.89% accuracy
+overall and 55.56% on Hard questions. A2 and A4 in the chart also used memory.
+
+![Easy and Hard accuracy by run](figures/full_accuracy.png)
+
+[A6 architecture](figures/a6.png) · [Mermaid source](figures/a6.mmd) · [Seaborn chart script](figures/full_accuracy.py)
+
+
+## Start here
+
+Run commands from the repository root. Python 3.11+ is required. For the locked
+host environment, install `uv` if needed with `python3 -m pip install uv`, then:
+
+```sh
+uv sync --locked
+uv run --locked python -m unittest discover -s tests -v
+# Reproduce a committed result table, without Docker, credentials or downloads:
+uv run --locked python -m scripts.analyze_report reports/dabstep_a1_dev10_20261207.json
+```
+
+The last command recomputes 3/10 correct, 10 completed, 10 model calls and 88,584
+total tokens from the saved first A1 dev10 trial. CSV goes to stdout; redirect it
+to a file if desired. This is a historical trial, distinct from later demo runs.
+Unknown token totals remain blank and token coverage is reported explicitly.
+Missing rows, duplicate attempts and incompatible task sets are rejected.
+
+For live experiments, configure external ADC, confirm the project/model in
+`config.json`, start Docker and build the image using the sections below.
+Prepare DABstep with `python3 scripts/fetch_dabstep.py`, then verify it with
+`python3 scripts/fetch_dabstep.py --verify-only`. Downloads are hash-checked.
+`uv run python -m examples.run_dabstep --architecture all --prepare-only`
+verifies shared inputs without inference. Removing `--prepare-only` makes paid
+model calls. `all` means A1/A2/A3; A4 and A5 are explicit separate conditions.
+
+Review [rubric coverage and validation](docs/rubric.md) and
+[experiment setup and troubleshooting](docs/reproduction.md) before submission.
+The sections below preserve the development history; later versioned sections
+supersede earlier behavior. Current policies are `planner-v3`,
+`dabstep-evidence-v3`, `dedicated-planner-v1` and `semantic-review-v1`.
+
+| Directory | Responsibility |
+| --- | --- |
+| `core/` | Contracts, Vertex client, isolated Docker execution, CSV metadata |
+| `agents/` | A1, ReAct, planning, verification and frozen memory |
+| `evaluation/` | Dataset loaders and pinned scorer adapters |
+| `examples/` | Runnable experiment orchestration, scoring and demos |
+| `experiments/` | Preselected task sets and run budgets |
+| `scripts/` | Asset fetching, memory building, report merging and analysis |
+| `tests/` | Unit tests, mocked integration tests and opt-in Docker checks |
+| `reports/` | Committed historical results and presentation material |
+
+`evaluation/runner.py` and `evaluation/metrics.py` are historical placeholders;
+the working runners and metric aggregation live in `examples/run_hard10.py`
+and `examples/run_dabstep.py`. No caller should rely on the placeholders.
 
 ## Starter checks
 
@@ -20,7 +79,7 @@ python3 -m unittest discover -s tests -v
 `core/llm.py` includes the shared `ModelClient` protocol and its concrete
 `VertexModelClient` implementation. `core/sandbox.py` implements `DockerSandbox`
 behind the shared `Sandbox` protocol. `agents/baseline.py` implements A1 through
-these two shared interfaces. A2 and A3–A5 are integrated. The benchmark-specific runners are the supported entry points.
+these two shared interfaces. Use the benchmark-specific runners for the other architectures.
 Deterministic scoring is implemented in `evaluation/evaluator.py`.
 Standalone checks can call Gemini or run handwritten code in Docker; the A1
 entry point below asks Gemini to generate the code itself.

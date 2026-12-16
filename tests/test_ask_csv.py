@@ -15,7 +15,7 @@ class AskCsvTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.csv = Path(self.temp.name) / 'demo.csv'
+        self.csv = Path(self.temp.name).resolve() / 'demo.csv'
         self.csv.write_text('region,sales\nEast,10\n', encoding='utf-8')
 
     def test_interactive_prepare_only(self):

@@ -1011,3 +1011,20 @@ flowchart LR
 The verifier reviews the first supported candidate and names a concrete check when requesting revision. The router only accepts a repair backed by a new execution. A repaired answer receives the deterministic evidence check, without another semantic review. All roles share six model calls and five executions. Exhausting the repair budget leaves the task unresolved. Compare A5 + memory with A4 + memory to measure the effect of adding review under that same cap.
 
 The five primary conditions are A1, A2, A2 + memory, A4 and A4 + memory. The public development set supplies immediate scores. The frozen 30-task pilot measures operations and cost. A full submission combines those 30 IDs with the complementary 420. Report official scores only after the hosted evaluator returns them.
+
+## A6 with optional domain tools
+
+A6 uses a structured domain brief, a planner, a coder and a blind verifier. The verifier sees the original task, files, profile, memory and tools. It cannot see the domain brief, plan, candidate or coder feedback. Each branch executes a separate Python program. The router accepts identical executed answers, retries failed scripts and asks an adjudicator to resolve disagreements when budget remains. A successful adjudication can select either executed candidate or compute a replacement. The six-call limit covers all roles. With no budget left the router prefers a supported coder answer, then a supported verifier answer.
+
+Use `--architecture A6 --domain-tools` for the experimental tool library. Omit `--domain-tools` for the original predicate interface. The tool flag is independent of memory. It loads local reviewed code even when a snapshot is absent. Disabling the memory helper category alone does not disable this tool library. The run manifest hashes both the library and numeric predicates. Snapshot text and question files cannot add executable tools.
+
+The controller ranks tool descriptions by keyword overlap with the question alone and shares matching signatures with the agents. The sandbox exposes all four functions and `search_tools(query)`, which returns a dictionary of matching descriptions. Python programs can compose calls in one execution. There is no separate Vertex function-calling turn. The trace records retrieval under `memory.tool_search` and tool names under `execution.tools_used`. Tool names come from stderr diagnostics, so they are useful for debugging but cannot prove correctness.
+
+| Function | Scope and result |
+|---|---|
+| `filter_fee_rules(**attributes)` | Matches only the supplied dimensions of a hypothetical quote. Returns fee dictionaries. |
+| `average_fee(rules, transaction_value)` | Computes the unweighted mean fee in EUR for a nonempty set of rules. |
+| `monthly_features(merchant, year, month)` | Counts payments and computes calendar-month volume, disputed volume, and their ratio in fractional units. |
+| `match_transaction_fees(merchant, year, month, rates=None, fraud_aci=None)` | Returns every payment with fee IDs, amounts by ID, and an optional mean. Rate overrides map integer rule IDs to basis points. ACI overrides apply only to disputed transactions. |
+
+For a daily question, compute matches for the full month first, then filter by day. A missing match yields an empty mapping and a null mean. Report coverage before interpreting a scenario total. The manual specifies null wildcards. We assume empty lists also match all values and both ends of hyphenated ranges are inclusive. This can overlap at shared boundaries. Do not infer a fine or penalty threshold from a pricing tier. The agent still chooses which metric and aggregation the question warrants.
